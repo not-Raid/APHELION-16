@@ -263,3 +263,94 @@ button:active { transform: scale(.98); }
 .footer-note {
   margin-top: 26px; text-align: center; color: #9db9e8; font-size: 12px;
 }
+
+/* ════════════════════════════════════════════════════════════════
+   ASTRONOMY CARD THEME — dark glass cards over the night sky.
+   Presentation only: every rule below restyles existing elements.
+   No logic, structure or IDs change.
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── Cards + flow bar: frosted deep-navy glass ─────────────────── */
+.card {
+  background: linear-gradient(180deg, rgba(18,38,78,.92), rgba(9,20,46,.95));
+  border-color: rgba(140,190,255,.28);
+  color: #e6efff;
+  backdrop-filter: blur(6px);
+}
+.card h2 { color: #7cc4ff; border-bottom-color: rgba(140,190,255,.25); }
+.flowbar {
+  background: rgba(10,24,54,.88);
+  border-color: rgba(140,190,255,.30);
+  color: #9db4dd;
+  backdrop-filter: blur(6px);
+}
+.flowbar b { color: #8ec9ff; }
+
+/* ── Form controls on dark ─────────────────────────────────────── */
+.field label { color: #a9c0e8; }
+.field label span { color: #7e93bd; }
+.field input, .field select {
+  background: rgba(6,14,34,.75);
+  color: #eef5ff;
+  border-color: rgba(140,190,255,.35);
+}
+.field input::placeholder { color: #5f7bab; }
+.chip {
+  background: rgba(22,119,255,.14);
+  border-color: rgba(140,190,255,.40);
+  color: #8ec9ff;
+}
+.chip:hover { background: rgba(22,119,255,.26); }
+.chip.active {
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  color: #ffffff; border-color: transparent;
+}
+.btn-ghost {
+  background: rgba(255,255,255,.04);
+  color: #b9cdf2;
+  border-color: rgba(140,190,255,.35);
+}
+.btn-ghost:hover { color: #ffffff; border-color: #8ec9ff; background: rgba(22,119,255,.18); }
+.empty {
+  color: #9db4dd;
+  background: rgba(6,14,34,.50);
+  border-color: rgba(140,190,255,.35);
+}
+
+/* ── Verdict card (tinted dark glass) ──────────────────────────── */
+.verdict h3 { color: #ffffff; }
+.verdict p { color: #b9cdf2; }
+.verdict.green { border-color: rgba(47,224,165,.50); background: linear-gradient(180deg, rgba(0,168,104,.20), rgba(9,20,46,.92)); }
+.verdict.green .tag { background: rgba(47,224,165,.18); color: #5eeab5; }
+.verdict.amber { border-color: rgba(255,181,69,.50); background: linear-gradient(180deg, rgba(224,134,0,.18), rgba(9,20,46,.92)); }
+.verdict.amber .tag { background: rgba(255,181,69,.18); color: #ffc76e; }
+.verdict.red { border-color: rgba(255,122,130,.55); background: linear-gradient(180deg, rgba(229,72,77,.18), rgba(9,20,46,.92)); }
+.verdict.red .tag { background: rgba(255,122,130,.18); color: #ffa3ab; }
+
+/* ── Stat tiles + visualization captions ───────────────────────── */
+.stat { background: rgba(255,255,255,.045); border-color: rgba(140,190,255,.22); }
+.stat .k { color: #9db4dd; }
+.stat .v { color: #ffffff; }
+.stat .s { color: #7e93bd; }
+.v.ok { color: #2fe0a5; }
+.v.warn { color: #ffb545; }
+.v.bad { color: #ff7a82; }
+.viz-note { color: #93a9d4; }
+.viz-controls label { color: #a9c0e8; }
+.viz-controls label output { color: #7cc4ff; }
+
+/* ── Decision trace, flow strip, checks, notes ─────────────────── */
+.logic { background: rgba(4,10,28,.60); border-color: rgba(140,190,255,.25); }
+.logic h4 { color: #7cc4ff; }
+.step { border-bottom-color: rgba(140,190,255,.18); }
+.step .txt { color: #a9c0e8; }
+.step .txt b { color: #ffffff; }
+.tree { background: rgba(4,10,28,.60); border-color: rgba(140,190,255,.25); color: #9db4dd; }
+.tree .node { background: rgba(255,255,255,.05); border-color: rgba(140,190,255,.30); color: #e6efff; }
+.tree .node.out-green { border-color: rgba(94,234,181,.55); color: #5eeab5; }
+.tree .node.out-amber { border-color: rgba(255,199,110,.55); color: #ffc76e; }
+.tree .node.out-red { border-color: rgba(255,163,171,.55); color: #ffa3ab; }
+.checks li { background: rgba(255,255,255,.045); border-color: rgba(140,190,255,.22); color: #cfe0fa; }
+.section-label { color: #7cc4ff; }
+.limits { background: rgba(38,110,220,.13); border-color: rgba(140,190,255,.32); color: #a9c0e8; }
+.limits b { color: #ffffff; }
