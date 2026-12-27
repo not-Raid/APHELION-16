@@ -24,21 +24,29 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
-/* ── Page base: soft sky gradient + faint stars ────────────────── */
+/* ── Page base: night-sky gradient, Milky Way band + star field ── */
 body {
   font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
   color: var(--text);
   min-height: 100vh;
   padding: 28px 18px 60px;
   background:
-    radial-gradient(2px 2px at 12% 8%, rgba(22,119,255,.35) 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 32% 18%, rgba(0,120,220,.30) 50%, transparent 51%),
-    radial-gradient(2px 2px at 58% 6%, rgba(22,119,255,.25) 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 74% 14%, rgba(0,120,220,.30) 50%, transparent 51%),
-    radial-gradient(2px 2px at 88% 22%, rgba(22,119,255,.28) 50%, transparent 51%),
-    radial-gradient(900px 420px at 85% -10%, #d9eaff 0%, transparent 60%),
-    radial-gradient(700px 380px at -10% 25%, #e2f5ff 0%, transparent 55%),
-    var(--bg);
+    linear-gradient(115deg, transparent 28%, rgba(255,255,255,.38) 44%, rgba(170,210,255,.20) 56%, transparent 72%),
+    radial-gradient(2px 2px at 6% 5%, rgba(15,90,200,.55) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 14% 12%, rgba(15,90,200,.45) 50%, transparent 51%),
+    radial-gradient(2.5px 2.5px at 22% 4%, rgba(0,140,255,.40) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 31% 16%, rgba(15,90,200,.50) 50%, transparent 51%),
+    radial-gradient(2px 2px at 40% 7%, rgba(15,90,200,.35) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 49% 13%, rgba(0,140,255,.45) 50%, transparent 51%),
+    radial-gradient(2.5px 2.5px at 57% 5%, rgba(15,90,200,.40) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 66% 17%, rgba(15,90,200,.50) 50%, transparent 51%),
+    radial-gradient(2px 2px at 74% 8%, rgba(0,140,255,.38) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 83% 15%, rgba(15,90,200,.48) 50%, transparent 51%),
+    radial-gradient(2px 2px at 92% 6%, rgba(15,90,200,.42) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 97% 20%, rgba(0,140,255,.40) 50%, transparent 51%),
+    radial-gradient(900px 420px at 85% -10%, #cfe4ff 0%, transparent 60%),
+    radial-gradient(700px 380px at -10% 25%, #d6efff 0%, transparent 55%),
+    linear-gradient(180deg, #dbeafe 0%, var(--bg) 320px);
 }
 .wrap { max-width: 1080px; margin: 0 auto; }
 
@@ -57,6 +65,9 @@ header.top {
   font-size: 12px; font-weight: 700; padding: 7px 14px; border-radius: 999px;
   border: 1px solid #cfe4ff; color: var(--accent); background: #eaf3ff;
 }
+/* ── Header orbit illustration (Earth + satellite orbit) ───────── */
+.orbit-art { flex: 0 0 auto; filter: drop-shadow(0 6px 14px rgba(23,50,110,.18)); }
+@media (max-width: 760px) { .orbit-art { display: none; } }
 
 /* ── Flow bar: the page's reading order at a glance ────────────── */
 .flowbar {

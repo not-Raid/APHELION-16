@@ -240,7 +240,7 @@
   for (let i = 0; i < 110; i++) {
     const x = ((Math.sin(i * 127.1) * 43758.5) % 1 + 1) % 1;
     const y = ((Math.sin(i * 311.7) * 28001.8) % 1 + 1) % 1;
-    stars.push({ x: x * W, y: y * H, r: 0.8 + (i % 3) * 0.5, a: 0.25 + (i % 5) * 0.12 });
+    stars.push({ x: x * W, y: y * H, r: 0.8 + (i % 3) * 0.6, a: 0.30 + (i % 5) * 0.13, ph: i * 1.37 });
   }
 
   let debrisPx = -780;        // debris position along its path (px)
@@ -274,11 +274,36 @@
     // ── Background + stars ───────────────────────────────────────
     ctx.clearRect(0, 0, W, H);
     for (const s of stars) {
-      ctx.globalAlpha = s.a;
-      ctx.fillStyle = "#cfe6ff";
+      ctx.globalAlpha = s.a * (0.65 + 0.35 * Math.sin(now / 650 + s.ph));   // twinkle
+      ctx.fillStyle = "#d6ecff";
       ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalAlpha = 1;
+
+    // ── Finder-chart grid + range rings (250 m steps) ────────────
+    ctx.strokeStyle = "rgba(160,200,255,.07)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let gx = 0; gx <= W; gx += 92) { ctx.moveTo(gx, 0); ctx.lineTo(gx, H); }
+    for (let gy = 0; gy <= H; gy += 92) { ctx.moveTo(0, gy); ctx.lineTo(W, gy); }
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,.06)";
+    for (let rr = 250 * scale; rr < Math.max(W, H); rr += 250 * scale) {
+      ctx.beginPath(); ctx.arc(CX, CY, rr, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // ── Earth's limb along the bottom (we are in LEO, 540 km up) ──
+    const earthR = 720, earthCY = H + 640;
+    const eg = ctx.createLinearGradient(0, H - 90, 0, H);
+    eg.addColorStop(0, "#1d63c4"); eg.addColorStop(1, "#0b2f6e");
+    ctx.beginPath(); ctx.arc(CX, earthCY, earthR, Math.PI, 2 * Math.PI);
+    ctx.closePath();
+    ctx.fillStyle = eg; ctx.fill();
+    ctx.beginPath(); ctx.arc(CX, earthCY, earthR, Math.PI, 2 * Math.PI);
+    ctx.strokeStyle = "rgba(140,210,255,.85)"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = "rgba(230,244,255,.9)";
+    ctx.font = "600 12px 'Segoe UI', sans-serif";
+    ctx.fillText("EARTH · satellite altitude 540 km", CX - 105, H - 30);
 
     // ── Uncertainty circle around our satellite ──────────────────
     ctx.beginPath();
@@ -312,6 +337,12 @@
     glow.addColorStop(1, "rgba(120,200,255,0)");
     ctx.fillStyle = glow;
     ctx.beginPath(); ctx.arc(CX, CY, 22, 0, Math.PI * 2); ctx.fill();
+    // Solar panels either side of the satellite body
+    ctx.fillStyle = "#2b7de0";
+    ctx.strokeStyle = "rgba(191,227,255,.9)";
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.rect(CX - 32, CY - 4, 22, 8); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.rect(CX + 10, CY - 4, 22, 8); ctx.fill(); ctx.stroke();
     ctx.fillStyle = "#ffffff";
     ctx.beginPath(); ctx.arc(CX, CY, 6, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = "rgba(255,255,255,.55)";
@@ -331,8 +362,19 @@
       dGlow.addColorStop(1, "rgba(255,170,80,0)");
       ctx.fillStyle = dGlow;
       ctx.beginPath(); ctx.arc(dx, dy, 16, 0, Math.PI * 2); ctx.fill();
+      // Tumbling debris fragment (irregular polygon, spins as it flies)
+      const rot = debrisPx * 0.02;
       ctx.fillStyle = "#ffb545";
-      ctx.beginPath(); ctx.arc(dx, dy, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#ff8a3d";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const ang = rot + k * Math.PI / 3;
+        const rad = (k % 2) ? 4.2 : 6.4;
+        const px2 = dx + Math.cos(ang) * rad, py2 = dy + Math.sin(ang) * rad;
+        if (k) ctx.lineTo(px2, py2); else ctx.moveTo(px2, py2);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
     }
 
     // ── Labels ───────────────────────────────────────────────────
@@ -369,6 +411,18 @@
     ctx.fillStyle = "rgba(255,255,255,.8)";
     ctx.font = "500 13px 'Segoe UI', sans-serif";
     ctx.fillText(unit + " m", 18, H - 38);
+
+    // ── Compass (top-right, finder-chart style) ──────────────────
+    ctx.strokeStyle = "rgba(255,255,255,.5)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(W - 40, 42, 17, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(W - 40, 54); ctx.lineTo(W - 40, 33);
+    ctx.moveTo(W - 45, 39); ctx.lineTo(W - 40, 32); ctx.lineTo(W - 35, 39);
+    ctx.stroke();
+    ctx.fillStyle = "#eaf3ff";
+    ctx.font = "700 13px 'Segoe UI', sans-serif";
+    ctx.fillText("N", W - 45, 18);
 
     requestAnimationFrame(drawEncounter);
   }
