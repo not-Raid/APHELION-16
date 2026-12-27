@@ -358,26 +358,56 @@
     // ── Earth below the encounter plane (big limb disc) ──────────
     const earthC = project({ x: 0, y: -rangeM * 2.45, z: 0 }, baseScale);
     const earthRpx = rangeM * 2.0 * baseScale * earthC.persp;
+    // Ocean base with spherical shading (light top-left -> deep bottom-right)
     const eg = ctx.createLinearGradient(0, earthC.y - earthRpx, 0, earthC.y + earthRpx);
-    eg.addColorStop(0, "#2b7de0"); eg.addColorStop(0.55, "#1450a8"); eg.addColorStop(1, "#0a2c66");
+    eg.addColorStop(0, "#2f7fe0"); eg.addColorStop(0.5, "#155bb5"); eg.addColorStop(1, "#0a2c66");
     ctx.fillStyle = eg;
     ctx.beginPath(); ctx.arc(earthC.x, earthC.y, earthRpx, 0, Math.PI * 2); ctx.fill();
-    // Soft continent / cloud blobs, clipped to the disc
     ctx.save();
     ctx.beginPath(); ctx.arc(earthC.x, earthC.y, earthRpx, 0, Math.PI * 2); ctx.clip();
-    const blobs = [[-0.45, -0.55, 0.28, 0.13], [-0.05, -0.72, 0.34, 0.15], [0.35, -0.5, 0.24, 0.11], [-0.25, -0.25, 0.3, 0.12], [0.15, -0.32, 0.36, 0.14]];
-    ctx.fillStyle = "rgba(190,230,255,.09)";
-    for (const [bx, by, bw, bh] of blobs) {
+    // Continents: clustered green/tan landmasses on the visible limb cap
+    const lands = [
+      [-0.52, -0.62, 0.30, 0.13, -0.5, "#4da35a"], [-0.38, -0.52, 0.22, 0.11, -0.3, "#6db35c"],
+      [-0.62, -0.48, 0.16, 0.09, -0.7, "#57a863"], [-0.30, -0.68, 0.18, 0.09, 0.3, "#8fae54"],
+      [-0.08, -0.78, 0.34, 0.15, -0.2, "#c9a86a"], [0.10, -0.66, 0.24, 0.12, 0.4, "#7ab648"],
+      [0.02, -0.58, 0.18, 0.09, -0.5, "#55995a"], [0.28, -0.82, 0.20, 0.10, 0.2, "#6db35c"],
+      [0.42, -0.62, 0.26, 0.13, -0.4, "#4da35a"], [0.55, -0.74, 0.15, 0.08, 0.5, "#a8a35a"],
+      [-0.18, -0.52, 0.26, 0.11, -0.3, "#67a84e"], [0.22, -0.50, 0.20, 0.09, 0.3, "#86b45a"]
+    ];
+    for (const [lx, ly, lw, lh, lr, lf] of lands) {
+      ctx.fillStyle = lf;
       ctx.beginPath();
-      ctx.ellipse(earthC.x + bx * earthRpx, earthC.y + by * earthRpx, bw * earthRpx, bh * earthRpx, -0.4, 0, Math.PI * 2);
+      ctx.ellipse(earthC.x + lx * earthRpx, earthC.y + ly * earthRpx, lw * earthRpx, lh * earthRpx, lr, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.fillStyle = "rgba(255,255,255,.05)";
-    for (const [bx, by, bw, bh] of blobs) {
+    // Polar ice cap along the top limb
+    ctx.fillStyle = "rgba(245,250,255,.88)";
+    ctx.beginPath();
+    ctx.ellipse(earthC.x - earthRpx * 0.18, earthC.y - earthRpx * 0.99, earthRpx * 0.34, earthRpx * 0.11, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Cloud swirls (soft white streaks over land and ocean)
+    const clouds = [[-0.40, -0.70, 0.30, 0.05, -0.45], [0.05, -0.88, 0.36, 0.05, -0.15], [0.45, -0.66, 0.28, 0.05, -0.5], [-0.15, -0.58, 0.34, 0.045, -0.25], [0.30, -0.55, 0.26, 0.045, -0.35], [-0.55, -0.52, 0.22, 0.04, -0.3]];
+    ctx.fillStyle = "rgba(255,255,255,.28)";
+    for (const [clx, cly, cw, ch, cr] of clouds) {
       ctx.beginPath();
-      ctx.ellipse(earthC.x + bx * earthRpx * 1.06, earthC.y + by * earthRpx - 8, bw * earthRpx * 0.7, bh * earthRpx * 0.55, -0.4, 0, Math.PI * 2);
+      ctx.ellipse(earthC.x + clx * earthRpx, earthC.y + cly * earthRpx, cw * earthRpx, ch * earthRpx, cr, 0, Math.PI * 2);
       ctx.fill();
     }
+    ctx.fillStyle = "rgba(255,255,255,.16)";
+    for (const [clx, cly, cw, ch, cr] of clouds) {
+      ctx.beginPath();
+      ctx.ellipse(earthC.x + clx * earthRpx * 1.05, earthC.y + cly * earthRpx - 7, cw * earthRpx * 0.65, ch * earthRpx * 0.6, cr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Night shading: darken the lower-right of the disc (sphere depth)
+    const shade = ctx.createRadialGradient(
+      earthC.x - earthRpx * 0.35, earthC.y - earthRpx * 0.45, earthRpx * 0.2,
+      earthC.x, earthC.y, earthRpx * 1.05);
+    shade.addColorStop(0, "rgba(2,8,28,0)");
+    shade.addColorStop(0.65, "rgba(2,8,28,.06)");
+    shade.addColorStop(1, "rgba(2,8,28,.42)");
+    ctx.fillStyle = shade;
+    ctx.fillRect(earthC.x - earthRpx, earthC.y - earthRpx, earthRpx * 2, earthRpx * 2);
     ctx.restore();
     // Atmosphere rim glow
     ctx.strokeStyle = "rgba(125,211,252,.35)"; ctx.lineWidth = 7;
