@@ -73,6 +73,7 @@ export function normalizeInput(raw = {}) {
   const fuelPct = toFiniteNumber(raw.fuelPct);
   if (fuelPct === null || fuelPct < 0 || fuelPct > 100) missingFields.push("fuelPct");
 
+  const missionTask = raw.missionTask ? String(raw.missionTask).trim() : "";
   const conflict = Boolean(raw.conflict);
 
   return {
@@ -86,6 +87,7 @@ export function normalizeInput(raw = {}) {
     radarEtaH,
     deadlineH: deadlineH !== null ? deadlineH : 0,
     fuelPct: fuelPct !== null ? clamp(fuelPct, 0, 100) : 0,
+    missionTask,
     conflict,
     missingFields,
   };
@@ -141,6 +143,7 @@ export function evaluateCDM(rawInput) {
     radarEtaH,
     deadlineH,
     fuelPct,
+    missionTask,
     conflict,
     missingFields,
   } = input;
@@ -296,7 +299,7 @@ export function evaluateCDM(rawInput) {
     `2. Data Confidence: ${confidenceLevel} (${score}/100)${confidencePenalties.length ? ` — adjusted for ${confidencePenalties.join("; ")}` : " — no major penalties"}.`,
     `3. Pc Interpretation: Pc = ${pcInfo.scientific} (${pcInfo.oddsText}, ${pcInfo.tier} tier${pcInfo.aboveNasaThreshold ? " — exceeds NASA 1-in-10,000 (1e-4) threshold" : ""}) at ~${velocityKmS} km/s relative LEO speed${velocityNote}. ${pcInfo.caveat}`,
     `4. Timing Check: ${timingSummary}`,
-    `5. Fuel & Mission Trade-off: ${fuelSummary} (Maneuvers also pause scheduled imaging passes.)`,
+    `5. Fuel & Mission Trade-off: ${fuelSummary}${missionTask ? ` Scheduled mission ("${missionTask}") may be disrupted if an avoidance burn is executed.` : " (Maneuvers also pause scheduled imaging passes.)"}`,
   ];
 
   // 8. PRIORITIZED NEXT CHECKS (For NEXT CHECKS panel)
