@@ -1,1 +1,1065 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
+
+<title>Meghna-Sat 1 Mission Control</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+:root {
+    --bg: #050817;
+    --panel: rgba(15, 24, 47, 0.90);
+    --border: #28365c;
+    --cyan: #67e8f9;
+    --violet: #a78bfa;
+    --text: #eef2ff;
+    --muted: #a4b2d4;
+    --green: #45dca5;
+    --orange: #ffc46b;
+    --red: #ff7888;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--text);
+    font-family: Arial, sans-serif;
+
+    background:
+        radial-gradient(
+            circle at 20% 15%,
+            #202050 0%,
+            transparent 35%
+        ),
+        radial-gradient(
+            circle at 85% 35%,
+            #123456 0%,
+            transparent 30%
+        ),
+        var(--bg);
+
+    background-attachment: fixed;
+}
+
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.4;
+
+    background-image:
+        radial-gradient(
+            white 1px,
+            transparent 1px
+        ),
+        radial-gradient(
+            #a78bfa 1px,
+            transparent 1px
+        );
+
+    background-size:
+        110px 110px,
+        170px 170px;
+
+    background-position:
+        15px 25px,
+        70px 90px;
+
+    z-index: -1;
+}
+
+/* HEADER */
+
+header {
+    padding: 22px 5%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+
+    background: rgba(5, 10, 27, 0.9);
+    border-bottom: 1px solid var(--border);
+}
+
+h1 {
+    margin: 0;
+    font-size: 22px;
+    letter-spacing: 2px;
+    color: var(--cyan);
+}
+
+h2 {
+    margin: 0 0 8px;
+    font-size: 20px;
+}
+
+h3 {
+    margin: 26px 0 12px;
+    color: var(--violet);
+    font-size: 13px;
+    letter-spacing: 2px;
+}
+
+small,
+p {
+    color: var(--muted);
+    line-height: 1.6;
+}
+
+.badge {
+    padding: 8px 12px;
+    border: 1px solid #3c4777;
+    border-radius: 20px;
+    color: var(--cyan);
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+/* MAIN LAYOUT */
+
+main {
+    max-width: 1250px;
+    margin: auto;
+    padding: 24px 5%;
+}
+
+.hero {
+    position: relative;
+    overflow: hidden;
+    min-height: 230px;
+    padding: 30px;
+    border-radius: 20px;
+    border: 1px solid #394477;
+    margin-bottom: 22px;
+
+    background:
+        radial-gradient(
+            ellipse at 85% 50%,
+            #5543a0 0%,
+            transparent 45%
+        ),
+        radial-gradient(
+            ellipse at 90% 90%,
+            #16496a 0%,
+            transparent 55%
+        ),
+        linear-gradient(
+            135deg,
+            #111a38,
+            #090d20
+        );
+}
+
+.hero::after {
+    content: "◉";
+    position: absolute;
+    right: 8%;
+    top: 15px;
+    font-size: 170px;
+    color: rgba(103, 232, 249, 0.12);
+    pointer-events: none;
+}
+
+.hero h2 {
+    position: relative;
+    z-index: 1;
+    max-width: 500px;
+    margin-top: 18px;
+    font-size: clamp(26px, 5vw, 42px);
+    color: white;
+}
+
+.hero p,
+.hero small {
+    position: relative;
+    z-index: 1;
+    max-width: 500px;
+}
+
+.layout {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 18px;
+    align-items: start;
+}
+
+.panel {
+    padding: 22px;
+    margin-bottom: 18px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+}
+
+/* INPUT FIELDS */
+
+.fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+.field {
+    min-width: 0;
+}
+
+label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+input,
+select {
+    width: 100%;
+    padding: 13px;
+    color: white;
+    background: #080f25;
+    border: 1px solid #34466e;
+    border-radius: 10px;
+    font-size: 14px;
+}
+
+input::placeholder {
+    color: #7282a8;
+}
+
+input:focus,
+select:focus {
+    outline: none;
+    border-color: var(--cyan);
+    box-shadow: 0 0 12px #67e8f933;
+}
+
+.hint {
+    margin-top: 6px;
+    color: #8292b8;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+/* BUTTONS */
+
+button {
+    padding: 13px;
+    border-radius: 10px;
+    border: 0;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.primary {
+    width: 100%;
+    margin-top: 20px;
+    color: #080d20;
+
+    background: linear-gradient(
+        90deg,
+        var(--cyan),
+        var(--violet)
+    );
+}
+
+.secondary {
+    width: 100%;
+    margin-top: 10px;
+    color: #d9e2ff;
+    background: #182341;
+    border: 1px solid #3a4b73;
+}
+
+button:hover {
+    filter: brightness(1.15);
+}
+
+/* RESULTS */
+
+.result {
+    padding: 20px;
+    margin: 15px 0;
+    border-radius: 14px;
+    border-left: 4px solid var(--cyan);
+    background: #0a1530;
+}
+
+.result strong {
+    display: block;
+    margin: 10px 0;
+    font-size: 24px;
+}
+
+.result.wait {
+    border-color: var(--orange);
+}
+
+.result.burn {
+    border-color: var(--red);
+}
+
+.result.monitor {
+    border-color: var(--green);
+}
+
+.readout {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 14px 0;
+    border-bottom: 1px solid #283657;
+}
+
+.readout span {
+    color: #b4c0df;
+    font-size: 13px;
+}
+
+.readout b {
+    color: var(--cyan);
+    font-size: 13px;
+    text-align: right;
+}
+
+.note {
+    margin-top: 15px;
+    padding: 12px;
+    border-radius: 10px;
+    color: #c4c6ef;
+    background: #1a2043;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.error {
+    margin-top: 10px;
+    color: var(--red);
+    font-size: 12px;
+}
+
+footer {
+    padding: 25px;
+    text-align: center;
+    color: #8292b8;
+    font-size: 11px;
+    letter-spacing: 2px;
+}
+
+/* TABLET AND MOBILE SUPPORT */
+
+@media (max-width: 800px) {
+    .layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 420px) {
+    main {
+        padding: 14px;
+    }
+
+    .fields {
+        grid-template-columns: 1fr;
+    }
+
+    .panel {
+        padding: 16px;
+    }
+
+    .hero {
+        min-height: 190px;
+        padding: 22px;
+    }
+
+    .hero::after {
+        font-size: 110px;
+    }
+
+    h1 {
+        font-size: 17px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div>
+        <h1>MEGHNA-SAT 1</h1>
+        <small>SpaceTech · Group 16</small>
+    </div>
+
+    <span class="badge">
+        Educational Simulator
+    </span>
+</header>
+
+<main>
+
+<!-- HERO SECTION -->
+
+<section class="hero">
+    <small>
+        MISSION CONTROL / CONJUNCTION ANALYSIS
+    </small>
+
+    <h2>Satellite Risk Assessment</h2>
+
+    <p>
+        Enter all ten warning parameters to prepare
+        the conjunction data for assessment.
+    </p>
+</section>
+
+<div class="layout">
+
+<!-- INPUT SECTION -->
+
+<section class="panel">
+
+<h2>Warning Parameters</h2>
+
+<p>
+    Enter values using the same units as your
+    team's alert data.
+</p>
+
+<form id="alertForm">
+
+<!-- ORBITAL DATA -->
+
+<h3>01 — ORBITAL DATA</h3>
+
+<div class="fields">
+
+    <div class="field">
+        <label for="miss">
+            Miss Distance (m)
+        </label>
+
+        <input
+            id="miss"
+            type="number"
+            min="0"
+            step="any"
+            required
+            placeholder="e.g. 420"
+        >
+
+        <div class="hint">
+            Predicted closest separation.
+        </div>
+    </div>
+
+    <div class="field">
+        <label for="uncertainty">
+            Position Uncertainty (±σ, m)
+        </label>
+
+        <input
+            id="uncertainty"
+            type="number"
+            min="0"
+            step="any"
+            required
+            placeholder="e.g. 650"
+        >
+
+        <div class="hint">
+            Uncertainty of predicted position.
+        </div>
+    </div>
+
+    <div class="field">
+        <label for="velocity">
+            Relative Velocity (km/s)
+        </label>
+
+        <input
+            id="velocity"
+            type="number"
+            min="0"
+            step="any"
+            required
+            placeholder="e.g. 7.5"
+        >
+
+        <div class="hint">
+            Relative speed of the objects.
+        </div>
+    </div>
+
+    <div class="field">
+        <label for="pc">
+            Collision Probability (Pc)
+        </label>
+
+        <input
+            id="pc"
+            type="number"
+            min="0"
+            max="1"
+            step="any"
+            required
+            placeholder="e.g. 2e-4"
+        >
+
+        <div class="hint">
+            Enter a decimal or scientific notation.
+        </div>
+    </div>
+
+</div>
+
+<!-- TIMING DATA -->
+
+<h3>02 — TIMING DATA</h3>
+
+<div class="fields">
+
+    <div class="field">
+        <label for="tca">
+            Time to Closest Approach (TCA)
+        </label>
+
+        <input
+            id="tca"
+            type="number"
+            min="0"
+            step="any"
+            required
+            placeholder="Hours"
+        >
+
+        <div class="hint">
+            Hours remaining until closest approach.
+        </div>
+    </div>
+
+    <div class="field">
+        <label for="age">
+            Data Age
+        </label>
+
+        <input
+            id="age"
+            type="number"
+            min="0"
+            step="any"
+            required
+            placeholder="Hours"
+        >
+
+        <div class="hint">
+            Age of the current alert data.
+        </div>
+    </div>
+
+    <div class="field">
+        <label for="radar">
+            Next Radar ETA
+        </label>
+
+        <input
+            id="radar"
+            type="number"
+            min="0"
+            step="any"
+            required
+            placeholder="Minutes"
+        >
+
+        <div class="hint">
+            Minutes until the next radar update.
+        </div>
+    </div>
+
+    <div class="field">
+        <label for="deadline">
+            Burn Upload Deadline
+        </label>
+
+        <input
+            id="deadline"
+            type="number"
+            step="any"
+            required
+            placeholder="Minutes"
+        >
+
+        <div class="hint">
+            Minutes remaining from now.
+        </div>
+    </div>
+
+</div>
+
+<!-- MISSION RESOURCES -->
+
+<h3>03 — MISSION RESOURCES</h3>
+
+<div class="fields">
+
+    <div class="field">
+        <label for="fuel">
+            Remaining Fuel (%)
+        </label>
+
+        <input
+            id="fuel"
+            type="number"
+            min="0"
+            max="100"
+            step="any"
+            required
+            placeholder="0–100"
+        >
+
+        <div class="hint">
+            Remaining fuel as a percentage.
+        </div>
+    </div>
+
+    <div class="field">
+        <label for="conflicting">
+            Conflicting Updates?
+        </label>
+
+        <select id="conflicting" required>
+            <option value="">
+                Select an option
+            </option>
+
+            <option value="true">
+                Yes
+            </option>
+
+            <option value="false">
+                No
+            </option>
+        </select>
+
+        <div class="hint">
+            Do recent warning updates disagree?
+        </div>
+    </div>
+
+</div>
+
+<div id="error" class="error"></div>
+
+<button class="primary" type="submit">
+    Analyze Warning →
+</button>
+
+<button
+    class="secondary"
+    type="button"
+    onclick="loadExample()"
+>
+    Load Example Parameters
+</button>
+
+<button class="secondary" type="reset">
+    Clear All Inputs
+</button>
+
+<div class="note" id="exampleNote">
+    All inputs are required before analysis.
+</div>
+
+</form>
+</section>
+
+<!-- RESULT SECTION -->
+
+<div>
+
+<section class="panel" aria-live="polite">
+
+<h2>Risk Assessment</h2>
+
+<div class="result" id="resultBox">
+
+    <small>RECOMMENDED ACTION</small>
+
+    <strong id="recommendation">
+        Awaiting Data
+    </strong>
+
+    <p id="explanation">
+        Complete the warning parameters to
+        generate an assessment.
+    </p>
+
+</div>
+
+<h3>ORBITAL INTERPRETATION</h3>
+
+<div class="readout">
+    <span>Miss distance</span>
+    <b id="outMiss">—</b>
+</div>
+
+<div class="readout">
+    <span>Position uncertainty</span>
+    <b id="outUncertainty">—</b>
+</div>
+
+<div class="readout">
+    <span>Uncertainty / distance</span>
+    <b id="outRatio">—</b>
+</div>
+
+<div class="readout">
+    <span>Relative velocity</span>
+    <b id="outVelocity">—</b>
+</div>
+
+<div class="readout">
+    <span>Collision probability</span>
+    <b id="outPc">—</b>
+</div>
+
+<h3>TIMELINE INTERPRETATION</h3>
+
+<div class="readout">
+    <span>Time to closest approach</span>
+    <b id="outTca">—</b>
+</div>
+
+<div class="readout">
+    <span>Data age</span>
+    <b id="outAge">—</b>
+</div>
+
+<div class="readout">
+    <span>Next radar ETA</span>
+    <b id="outRadar">—</b>
+</div>
+
+<div class="readout">
+    <span>Burn upload deadline</span>
+    <b id="outDeadline">—</b>
+</div>
+
+<div class="readout">
+    <span>Radar-to-deadline margin</span>
+    <b id="outMargin">—</b>
+</div>
+
+<h3>MISSION STATUS</h3>
+
+<div class="readout">
+    <span>Remaining fuel</span>
+    <b id="outFuel">—</b>
+</div>
+
+<div class="readout">
+    <span>Conflicting updates</span>
+    <b id="outConflicting">—</b>
+</div>
+
+</section>
+
+<section class="panel">
+
+<h2>Decision Logic Status</h2>
+
+<p id="logicStatus">
+    Waiting for the team's decision rules.
+</p>
+
+<h3>SUPPORTED OUTPUT CATEGORIES</h3>
+
+<div class="readout">
+    <span>🟢 Monitor Only</span>
+</div>
+
+<div class="readout">
+    <span>🟠 Prep &amp; Wait for Fresh Radar</span>
+</div>
+
+<div class="readout">
+    <span>🔴 Immediate Avoidance Burn</span>
+</div>
+
+<div class="note">
+    This educational interface does not issue
+    spacecraft commands.
+</div>
+
+</section>
+
+</div>
+</div>
+
+</main>
+
+<footer>
+    MEGHNA-SAT 1 · SPACETECH DIGITAL PROJECT
+</footer>
+
+<script>
+
+/* SHORTCUT FOR SELECTING ELEMENTS */
+
+const $ = id => document.getElementById(id);
+
+/* COLLECT ALL TEN PARAMETERS */
+
+function collectParameters() {
+    return {
+        missDistance:
+            Number($("miss").value),
+
+        positionUncertainty:
+            Number($("uncertainty").value),
+
+        relativeVelocity:
+            Number($("velocity").value),
+
+        collisionProbability:
+            Number($("pc").value),
+
+        timeToClosestApproach:
+            Number($("tca").value),
+
+        dataAge:
+            Number($("age").value),
+
+        nextRadarETA:
+            Number($("radar").value),
+
+        burnUploadDeadline:
+            Number($("deadline").value),
+
+        remainingFuel:
+            Number($("fuel").value),
+
+        conflictingUpdates:
+            $("conflicting").value === "true"
+    };
+}
+
+/* DISPLAY PARAMETERS AND CALCULATIONS */
+
+function displayParameters(p) {
+
+    $("outMiss").textContent =
+        p.missDistance + " m";
+
+    $("outUncertainty").textContent =
+        "±" + p.positionUncertainty + " m";
+
+    $("outRatio").textContent =
+        p.missDistance === 0
+            ? "Undefined (zero distance)"
+            : (
+                p.positionUncertainty /
+                p.missDistance
+            ).toFixed(2) + "×";
+
+    $("outVelocity").textContent =
+        p.relativeVelocity + " km/s";
+
+    $("outPc").textContent =
+        Number(
+            (p.collisionProbability * 100)
+            .toPrecision(6)
+        ) + "%";
+
+    $("outTca").textContent =
+        p.timeToClosestApproach + " hours";
+
+    $("outAge").textContent =
+        p.dataAge + " hours";
+
+    $("outRadar").textContent =
+        p.nextRadarETA + " minutes";
+
+    $("outDeadline").textContent =
+        p.burnUploadDeadline <= 0
+            ? "Expired / due"
+            : p.burnUploadDeadline + " minutes";
+
+    const margin =
+        p.burnUploadDeadline -
+        p.nextRadarETA;
+
+    $("outMargin").textContent =
+        margin + " minutes";
+
+    $("outFuel").textContent =
+        p.remainingFuel + "%";
+
+    $("outConflicting").textContent =
+        p.conflictingUpdates ? "Yes" : "No";
+}
+
+/*
+    TEAM INTEGRATION POINT
+
+    Replace this function with the team's
+    approved educational decision logic.
+
+    All ten parameters are available through p.
+*/
+
+function evaluateWarning(p) {
+    return {
+        recommendation: "Pending Team Logic",
+
+        explanation:
+            "All ten inputs have been collected. " +
+            "Connect the team's decision rules to " +
+            "generate the final recommendation."
+    };
+}
+
+/* ANALYZE BUTTON */
+
+$("alertForm").addEventListener(
+    "submit",
+    function(e) {
+
+        e.preventDefault();
+
+        if (!this.reportValidity()) {
+            return;
+        }
+
+        const parameters =
+            collectParameters();
+
+        const valid =
+            Object.values(parameters).every(
+                value =>
+                    typeof value === "boolean" ||
+                    Number.isFinite(value)
+            );
+
+        if (!valid) {
+            $("error").textContent =
+                "Please enter valid values.";
+
+            return;
+        }
+
+        $("error").textContent = "";
+
+        displayParameters(parameters);
+
+        const result =
+            evaluateWarning(parameters);
+
+        $("recommendation").textContent =
+            result.recommendation;
+
+        $("explanation").textContent =
+            result.explanation;
+
+        $("logicStatus").textContent =
+            "All ten parameters are ready for " +
+            "team logic integration.";
+
+        $("resultBox").className = "result";
+
+        if (
+            result.recommendation ===
+            "Monitor Only"
+        ) {
+            $("resultBox").classList.add(
+                "monitor"
+            );
+        }
+
+        else if (
+            result.recommendation ===
+            "Prep & Wait for Fresh Radar"
+        ) {
+            $("resultBox").classList.add(
+                "wait"
+            );
+        }
+
+        else if (
+            result.recommendation ===
+            "Immediate Avoidance Burn"
+        ) {
+            $("resultBox").classList.add(
+                "burn"
+            );
+        }
+    }
+);
+
+/* LOAD EXAMPLE DATA */
+
+function loadExample() {
+
+    $("miss").value = 420;
+    $("uncertainty").value = 650;
+    $("velocity").value = 7.5;
+    $("pc").value = "2e-4";
+
+    $("tca").value = 6;
+    $("age").value = 2;
+    $("radar").value = 30;
+    $("deadline").value = 90;
+
+    $("fuel").value = 35;
+    $("conflicting").value = "false";
+
+    $("exampleNote").textContent =
+        "Example loaded. These are illustrative " +
+        "values, not the verified complete " +
+        "Meghna-Sat 1 alert.";
+}
+
+/* CLEAR INPUTS AND PREVIOUS RESULTS */
+
+$("alertForm").addEventListener(
+    "reset",
+    function() {
+
+        document.querySelectorAll(
+            ".readout b"
+        ).forEach(element => {
+            element.textContent = "—";
+        });
+
+        $("recommendation").textContent =
+            "Awaiting Data";
+
+        $("explanation").textContent =
+            "Complete the warning parameters " +
+            "to generate an assessment.";
+
+        $("logicStatus").textContent =
+            "Waiting for your team's " +
+            "decision rules.";
+
+        $("resultBox").className = "result";
+
+        $("error").textContent = "";
+
+        $("exampleNote").textContent =
+            "All inputs are required before analysis.";
+    }
+);
+
+</script>
+
+</body>
+</html>
