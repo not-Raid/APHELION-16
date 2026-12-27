@@ -1,0 +1,421 @@
+﻿/* ===== styles.css (inlined: single-file build) ===== */
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   styles.css â€” HOW THE PAGE LOOKS (colors, layout, decoration)
+   â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   Bright, clean space theme: light sky background with a subtle
+   star field, white cards, deep-navy text, blue accents.
+   Nothing in this file affects how the tool DECIDES anything.
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+
+/* â”€â”€ Palette (3 verdict colors + neutrals) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+:root {
+  --bg: #eef4ff;
+  --panel: #ffffff;
+  --line: #e0e9f8;
+  --text: #101c38;
+  --muted: #55688c;
+  --accent: #1677ff;
+  --accent-2: #00b8ff;
+  --green: #00a868;   /* Monitor Only        */
+  --amber: #e08600;   /* Prep & Wait         */
+  --red: #e5484d;     /* Immediate Burn      */
+  --radius: 16px;
+  --shadow: 0 18px 42px rgba(2, 6, 24, .45);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* â”€â”€ Page base: deep-space sky (nebula washes under the SVG sky) â”€â”€ */
+body {
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  color: var(--text);
+  min-height: 100vh;
+  padding: 28px 18px 60px;
+  background:
+    radial-gradient(900px 520px at 12% 8%, rgba(124, 58, 237, .20) 0%, transparent 60%),
+    radial-gradient(800px 480px at 88% 28%, rgba(0, 150, 255, .16) 0%, transparent 60%),
+    radial-gradient(700px 500px at 55% 85%, rgba(0, 200, 190, .10) 0%, transparent 60%),
+    linear-gradient(180deg, #040918 0%, #081a3d 45%, #050f28 100%);
+  background-color: #050b1d;
+}
+/* Fixed astronomy sky illustration behind everything (stars,
+   constellations, ringed planet, Earth limb) â€” see index.html */
+.space-bg {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  z-index: 0; pointer-events: none;
+}
+.wrap { max-width: 1080px; margin: 0 auto; position: relative; z-index: 1; }
+
+/* â”€â”€ Header (title + CDM badge) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+header.top {
+  display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+  justify-content: space-between; margin-bottom: 16px;
+}
+.brand h1 {
+  font-size: 26px; letter-spacing: .5px;
+  background: linear-gradient(90deg, #ffffff, #8ec9ff, #38b6ff);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.brand p { color: #b9cdf2; font-size: 13px; margin-top: 4px; }
+.badge {
+  font-size: 12px; font-weight: 700; padding: 7px 14px; border-radius: 999px;
+  border: 1px solid rgba(155,200,255,.45); color: #bfe0ff; background: rgba(13,34,74,.72);
+}
+/* â”€â”€ Header orbit illustration (Earth + satellite orbit) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.orbit-art { flex: 0 0 auto; filter: drop-shadow(0 6px 14px rgba(23,50,110,.18)); }
+@media (max-width: 760px) { .orbit-art { display: none; } }
+
+/* â”€â”€ Flow bar: the page's reading order at a glance â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.flowbar {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center;
+  background: #ffffff; border: 1px solid var(--line); border-radius: 999px;
+  padding: 9px 18px; margin-bottom: 18px; box-shadow: var(--shadow);
+  font-size: 12.5px; color: var(--muted);
+}
+.flowbar b { color: var(--accent); font-weight: 700; }
+.flowbar .sep { color: #b6c2dd; font-weight: 700; }
+
+/* â”€â”€ Numbered cards stacked top to bottom â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.results { display: flex; flex-direction: column; gap: 16px; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 20px; box-shadow: var(--shadow);
+}
+.card h2 {
+  font-size: 13px; text-transform: uppercase; letter-spacing: 1.4px;
+  color: var(--accent); margin-bottom: 16px;
+  padding-bottom: 10px; border-bottom: 2px solid #eaf3ff;
+}
+
+/* â”€â”€ Input form grids (3 text fields, then 8 numeric fields) â”€â”€â”€â”€â”€ */
+.fields-grid { display: grid; gap: 12px 14px; margin-bottom: 16px; }
+.fields-3 { grid-template-columns: repeat(3, 1fr); }
+.fields-4 { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 900px) { .fields-3, .fields-4 { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 480px) { .fields-3, .fields-4 { grid-template-columns: 1fr; } }
+.fields-grid .field { margin-bottom: 0; }
+
+.field label {
+  display: flex; justify-content: space-between; gap: 6px;
+  font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 5px;
+}
+.field label span { color: #98a5c4; font-weight: 400; text-align: right; }
+.field input, .field select {
+  width: 100%; background: #f7f9ff; color: var(--text);
+  border: 1.5px solid #dde5f5; border-radius: 10px;
+  padding: 9px 11px; font-size: 14px; font-family: inherit;
+  transition: border-color .15s, box-shadow .15s;
+}
+.field input:focus, .field select:focus {
+  outline: none; border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(22,119,255,.15);
+}
+
+/* â”€â”€ Scenario preset chips â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.chip {
+  flex: 0 0 auto; cursor: pointer; font-family: inherit; font-size: 12.5px; font-weight: 700;
+  padding: 8px 14px; border-radius: 999px; color: var(--accent);
+  background: #eef5ff; border: 1.5px solid #cfe4ff;
+  transition: transform .08s, background .15s;
+}
+.chip:hover { background: #dceeff; }
+.chip:active { transform: scale(.97); }
+.chip.active { background: linear-gradient(90deg, var(--accent), var(--accent-2)); color: #fff; border-color: transparent; }
+
+/* â”€â”€ Buttons â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.btns { display: flex; gap: 10px; }
+button {
+  flex: 1; cursor: pointer; font-family: inherit; font-weight: 700;
+  border: none; border-radius: 12px; padding: 13px; font-size: 14px;
+  transition: transform .08s, filter .15s, box-shadow .15s;
+}
+button:active { transform: scale(.98); }
+.btn-primary {
+  flex: 3;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2)); color: #ffffff;
+  box-shadow: 0 6px 16px rgba(22,119,255,.30);
+}
+.btn-primary:hover { filter: brightness(1.06); box-shadow: 0 8px 20px rgba(22,119,255,.38); }
+.btn-ghost { background: #ffffff; color: var(--muted); border: 1.5px solid var(--line); flex: 0 0 auto; }
+.btn-ghost:hover { color: var(--accent); border-color: #b9cdf5; }
+
+/* â”€â”€ Empty placeholder (sections waiting for valid inputs) â”€â”€â”€â”€â”€â”€â”€ */
+.empty {
+  color: var(--muted); font-size: 13.5px; text-align: center;
+  background: #f7f9ff; border: 1.5px dashed #dde5f5;
+  border-radius: 12px; padding: 16px;
+}
+
+/* â”€â”€ 02 Â· Verdict card (green / amber / red) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.verdict {
+  border-radius: var(--radius); padding: 20px;
+  border: 1.5px solid var(--line); background: var(--panel);
+  box-shadow: var(--shadow); transition: all .3s;
+}
+.verdict .tag {
+  display: inline-block; font-size: 12px; font-weight: 800;
+  letter-spacing: 1.5px; padding: 5px 13px; border-radius: 999px; margin-bottom: 10px;
+}
+.verdict h3 { font-size: 24px; margin-bottom: 8px; color: var(--text); }
+.verdict p { color: var(--muted); font-size: 14px; line-height: 1.55; }
+.verdict.green { border-color: #a5e9c8; background: linear-gradient(180deg, #effcf6, #ffffff); }
+.verdict.green .tag { background: #d6f7ea; color: #067647; }
+.verdict.amber { border-color: #fcd99b; background: linear-gradient(180deg, #fff8ec, #ffffff); }
+.verdict.amber .tag { background: #ffefcf; color: #b45309; }
+.verdict.red { border-color: #f8c2c6; background: linear-gradient(180deg, #fff1f2, #ffffff); }
+.verdict.red .tag { background: #ffe0e3; color: #c81e26; }
+
+/* â”€â”€ 03 Â· Stat tiles â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 12px; }
+.stat {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 14px; padding: 13px; box-shadow: 0 4px 14px rgba(23,50,110,.05);
+}
+.stat .k { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; }
+.stat .v { font-size: 21px; font-weight: 800; margin-top: 5px; color: var(--text); }
+.stat .s { font-size: 11.5px; color: #7c89a8; margin-top: 3px; }
+.v.ok { color: var(--green); } .v.warn { color: var(--amber); } .v.bad { color: var(--red); }
+
+/* â”€â”€ 03 Â· Encounter visual (canvas + visual-only sliders) â”€â”€â”€â”€â”€â”€â”€â”€ */
+.viz-note { font-size: 12px; color: #7c89a8; margin: 14px 0 10px; }
+#scene-3d {
+  width: 100%; height: 500px; display: block;
+  background: #040710;
+  border-radius: 14px; border: 1.5px solid #1d4078;
+  box-shadow: inset 0 0 40px rgba(0,0,0,.35);
+  overflow: hidden; cursor: grab; touch-action: none;
+  position: relative;
+}
+#scene-3d:active { cursor: grabbing; }
+.scene-fallback {
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  height: 100%; padding: 24px; color: #9db4dd; font-size: 14px; line-height: 1.5;
+}
+.legend-3d {
+  display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 10px;
+  font-size: 12.5px; color: #cbd5e1;
+}
+.legend-3d span { display: inline-flex; align-items: center; gap: 6px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: 0 0 auto; }
+.dot-sat { background: #eab308; }
+.dot-debris { background: #f97316; }
+.dot-miss { background: #facc15; }
+.dot-red { background: #ef4444; }
+.dot-burn { background: #22d3ee; }
+@media (max-width: 700px) { #scene-3d { height: 360px; } }
+.viz-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+@media (max-width: 700px) { .viz-controls { grid-template-columns: 1fr; } }
+.viz-controls label {
+  display: flex; justify-content: space-between;
+  font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 4px;
+}
+.viz-controls label output { color: var(--accent); font-weight: 800; }
+.viz-controls input[type="range"] { width: 100%; accent-color: var(--accent); }
+
+/* â”€â”€ 04 Â· Decision trace steps â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.logic {
+  background: #f7f9ff; border: 1.5px solid #e8eefb;
+  border-radius: 14px; padding: 16px;
+}
+.logic h4 {
+  font-size: 12px; color: var(--accent); text-transform: uppercase;
+  letter-spacing: 1.2px; margin-bottom: 12px; font-weight: 800;
+}
+.step {
+  display: flex; gap: 12px; padding: 10px 0;
+  border-bottom: 1px dashed #dbe4f5; font-size: 13.5px;
+}
+.step:last-child { border-bottom: none; }
+.step .num {
+  flex: 0 0 22px; height: 22px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #ffffff; font-size: 12px;
+  display: flex; align-items: center; justify-content: center; font-weight: 700;
+  box-shadow: 0 3px 8px rgba(22,119,255,.30);
+}
+.step .txt { color: var(--muted); line-height: 1.5; }
+.step .txt b { color: var(--text); }
+
+/* â”€â”€ Decision-flow strip (under the trace) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.tree {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  font-size: 12.5px; color: var(--muted); background: #f7f9ff;
+  border: 1.5px solid #e8eefb; border-radius: 14px; padding: 13px; margin-top: 14px;
+}
+.tree .node {
+  padding: 6px 11px; border-radius: 9px; background: #ffffff;
+  border: 1.5px solid var(--line); color: var(--text); font-weight: 700;
+  box-shadow: 0 3px 8px rgba(23,50,110,.05);
+}
+.tree .node.out-green { border-color: #6ee7b7; color: #067647; }
+.tree .node.out-amber { border-color: #fcd34d; color: #b45309; }
+.tree .node.out-red { border-color: #fda4af; color: #c81e26; }
+.tree .arrow { color: #b6c2dd; font-weight: 700; }
+
+/* â”€â”€ 05 Â· "Next checks" list â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.checks { list-style: none; }
+.checks li {
+  padding: 9px 12px; margin-bottom: 8px; border-radius: 10px;
+  background: #ffffff; border: 1px solid var(--line);
+  font-size: 13.5px; display: flex; gap: 10px; align-items: flex-start;
+  box-shadow: 0 3px 10px rgba(23,50,110,.04);
+}
+.checks li:last-child { margin-bottom: 0; }
+.checks li::before { content: "â–¸"; color: var(--accent); font-weight: 700; }
+.section-label {
+  font-size: 12px; color: var(--accent); text-transform: uppercase;
+  letter-spacing: 1.2px; margin: 18px 0 10px; font-weight: 800;
+}
+#out-notes .section-label:first-child { margin-top: 0; }
+
+/* â”€â”€ 06 Â· Assumptions / notes boxes â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.limits {
+  background: #f4f9ff; border: 1.5px solid #d9e8ff;
+  border-radius: 14px; padding: 15px; font-size: 13px; color: var(--muted); line-height: 1.6;
+}
+.limits b { color: var(--text); }
+
+/* â”€â”€ Footer â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.footer-note {
+  margin-top: 26px; text-align: center; color: #9db9e8; font-size: 12px;
+}
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   ASTRONOMY CARD THEME â€” dark glass cards over the night sky.
+   Presentation only: every rule below restyles existing elements.
+   No logic, structure or IDs change.
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+
+/* â”€â”€ Cards + flow bar: frosted deep-navy glass â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.card {
+  background: linear-gradient(180deg, rgba(18,38,78,.92), rgba(9,20,46,.95));
+  border-color: rgba(140,190,255,.28);
+  color: #e6efff;
+  backdrop-filter: blur(6px);
+}
+.card h2 { color: #7cc4ff; border-bottom-color: rgba(140,190,255,.25); }
+.flowbar {
+  background: rgba(10,24,54,.88);
+  border-color: rgba(140,190,255,.30);
+  color: #9db4dd;
+  backdrop-filter: blur(6px);
+}
+.flowbar b { color: #8ec9ff; }
+
+/* â”€â”€ Form controls on dark â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.field label { color: #a9c0e8; }
+.field label span { color: #7e93bd; }
+.field input, .field select {
+  background: rgba(6,14,34,.75);
+  color: #eef5ff;
+  border-color: rgba(140,190,255,.35);
+}
+.field input::placeholder { color: #5f7bab; }
+.chip {
+  background: rgba(22,119,255,.14);
+  border-color: rgba(140,190,255,.40);
+  color: #8ec9ff;
+}
+.chip:hover { background: rgba(22,119,255,.26); }
+.chip.active {
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  color: #ffffff; border-color: transparent;
+}
+.btn-ghost {
+  background: rgba(255,255,255,.04);
+  color: #b9cdf2;
+  border-color: rgba(140,190,255,.35);
+}
+.btn-ghost:hover { color: #ffffff; border-color: #8ec9ff; background: rgba(22,119,255,.18); }
+.empty {
+  color: #9db4dd;
+  background: rgba(6,14,34,.50);
+  border-color: rgba(140,190,255,.35);
+}
+
+/* â”€â”€ Verdict card (tinted dark glass) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.verdict { padding: 24px 26px; }
+.verdict .tag { font-size: 12.5px; padding: 6px 14px; margin-bottom: 12px; }
+.verdict h3 { font-size: 30px; letter-spacing: .3px; margin-bottom: 10px; color: #ffffff; }
+.verdict p { font-size: 16.5px; line-height: 1.65; color: #d4e4ff; }
+.verdict.green { border-color: rgba(47,224,165,.55); background: linear-gradient(180deg, rgba(0,168,104,.22), rgba(9,20,46,.94)); }
+.verdict.green .tag { background: rgba(47,224,165,.20); color: #5eeab5; }
+.verdict.amber { border-color: rgba(255,181,69,.55); background: linear-gradient(180deg, rgba(224,134,0,.20), rgba(9,20,46,.94)); }
+.verdict.amber .tag { background: rgba(255,181,69,.20); color: #ffc76e; }
+.verdict.red { border-color: rgba(255,122,130,.60); background: linear-gradient(180deg, rgba(229,72,77,.22), rgba(9,20,46,.94)); }
+.verdict.red .tag { background: rgba(255,122,130,.20); color: #ffa3ab; }
+
+/* â”€â”€ Plain-language "What to do" guide inside Verdict card â”€â”€â”€â”€â”€â”€â”€ */
+.verdict-guide {
+  margin-top: 20px; padding: 18px 20px; border-radius: 14px;
+  background: rgba(4,10,28,.55); border: 1.5px solid rgba(255,255,255,.14);
+}
+.verdict.green .verdict-guide { border-color: rgba(47,224,165,.38); }
+.verdict.amber .verdict-guide { border-color: rgba(255,181,69,.38); }
+.verdict.red .verdict-guide { border-color: rgba(255,122,130,.42); }
+.verdict-guide .guide-label {
+  font-size: 13px; font-weight: 800; letter-spacing: 1.3px;
+  text-transform: uppercase; margin-bottom: 8px;
+}
+.verdict.green .guide-label { color: #5eeab5; }
+.verdict.amber .guide-label { color: #ffc76e; }
+.verdict.red .guide-label { color: #ffa3ab; }
+.verdict-guide .guide-tldr {
+  font-size: 20px; font-weight: 800; line-height: 1.4;
+  color: #ffffff; margin-bottom: 14px;
+}
+.guide-steps { list-style: none; display: grid; gap: 11px; }
+.guide-steps li {
+  display: flex; gap: 12px; align-items: flex-start;
+  font-size: 17px; line-height: 1.55; color: #e6f0ff;
+}
+.guide-steps li .gnum {
+  flex: 0 0 28px; height: 28px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 800; margin-top: 2px;
+}
+.verdict.green .gnum { background: rgba(47,224,165,.22); color: #5eeab5; border: 1px solid rgba(47,224,165,.50); }
+.verdict.amber .gnum { background: rgba(255,181,69,.22); color: #ffc76e; border: 1px solid rgba(255,181,69,.50); }
+.verdict.red .gnum { background: rgba(255,122,130,.24); color: #ffa3ab; border: 1px solid rgba(255,122,130,.55); }
+.guide-steps li b { color: #ffffff; }
+@media (max-width: 700px) {
+  .verdict { padding: 18px; }
+  .verdict h3 { font-size: 24px; }
+  .verdict p { font-size: 15.5px; }
+  .verdict-guide { padding: 15px 16px; }
+  .verdict-guide .guide-tldr { font-size: 18px; }
+  .guide-steps li { font-size: 16px; }
+}
+
+/* â”€â”€ Stat tiles + visualization captions â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.stat { background: rgba(255,255,255,.045); border-color: rgba(140,190,255,.22); }
+.stat .k { color: #9db4dd; }
+.stat .v { color: #ffffff; }
+.stat .s { color: #7e93bd; }
+.v.ok { color: #2fe0a5; }
+.v.warn { color: #ffb545; }
+.v.bad { color: #ff7a82; }
+.viz-note { color: #93a9d4; }
+.viz-controls label { color: #a9c0e8; }
+.viz-controls label output { color: #7cc4ff; }
+
+/* â”€â”€ Decision trace, flow strip, checks, notes â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.logic { background: rgba(4,10,28,.60); border-color: rgba(140,190,255,.25); }
+.logic h4 { color: #7cc4ff; }
+.step { border-bottom-color: rgba(140,190,255,.18); }
+.step .txt { color: #a9c0e8; }
+.step .txt b { color: #ffffff; }
+.tree { background: rgba(4,10,28,.60); border-color: rgba(140,190,255,.25); color: #9db4dd; }
+.tree .node { background: rgba(255,255,255,.05); border-color: rgba(140,190,255,.30); color: #e6efff; }
+.tree .node.out-green { border-color: rgba(94,234,181,.55); color: #5eeab5; }
+.tree .node.out-amber { border-color: rgba(255,199,110,.55); color: #ffc76e; }
+.tree .node.out-red { border-color: rgba(255,163,171,.55); color: #ffa3ab; }
+.checks li { background: rgba(255,255,255,.045); border-color: rgba(140,190,255,.22); color: #cfe0fa; }
+.section-label { color: #7cc4ff; }
+.limits { background: rgba(38,110,220,.13); border-color: rgba(140,190,255,.32); color: #a9c0e8; }
+.limits b { color: #ffffff; }
+
