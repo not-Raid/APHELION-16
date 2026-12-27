@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Meghna-Sat 1 Close-Approach Monitor</title>
+
+<!--
+  ═══════════════════════════════════════════════════════════════════
+  index.html — PAGE STRUCTURE ONLY (what the page contains)
+  Styling lives in styles.css · Decision logic in js/logic.js ·
+  Preset data in js/scenarios.js · Screen code in js/app.js
+  ═══════════════════════════════════════════════════════════════════
+  Page flow (numbered cards): 01 inputs → 02 recommendation →
+  03 risk snapshot + encounter visual → 04 decision logic →
+  05 next checks → 06 notes & limits
+-->
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ── Page header ─────────────────────────────────────────── -->
+  <header class="top">
+    <div class="brand">
+      <h1>Meghna-Sat 1 — Close-Approach Monitor</h1>
+      <p>Decision-support tool for the night-shift operator · 3rd BSCF National Astronomy Camp-26 · Track A: Working Prototype</p>
+    </div>
+    <div class="badge">CDM-2026-884</div>
+  </header>
+
+  <!-- ── Flow bar: reading order at a glance ─────────────────── -->
+  <div class="flowbar">
+    <b>01 Inputs</b><span class="sep">→</span>
+    <b>02 Recommendation</b><span class="sep">→</span>
+    <b>03 Risk snapshot</b><span class="sep">→</span>
+    <b>04 Decision logic</b><span class="sep">→</span>
+    <b>05 Next checks</b><span class="sep">→</span>
+    <b>06 Notes</b>
+  </div>
+
+  <!-- ── 01 · INPUT FORM ───────────────────────────────────────
+       The 9 official alert values. Defaults (filled by app.js from
+       scenarios.js) = CDM-2026-884 from the Starter Pack.
+       ─────────────────────────────────────────────────────── -->
+  <section class="card" style="margin-bottom:16px;">
+    <h2>01 · Alert inputs</h2>
+
+    <!-- Preset scenarios (common case + 2 labeled examples) -->
+    <div class="presets">
+      <button type="button" class="chip active" data-scenario="common">CDM-2026-884 · official case</button>
+      <button type="button" class="chip" data-scenario="monitor">Example → Monitor Only</button>
+      <button type="button" class="chip" data-scenario="burn">Example → Immediate Burn</button>
+    </div>
+
+    <div class="fields-grid fields-3">
+      <div class="field">
+        <label>Alert ID <span>CDM</span></label>
+        <input id="cdm" type="text" placeholder="CDM-2026-884" />
+      </div>
+      <div class="field">
+        <label>Protected satellite <span>object</span></label>
+        <input id="sat" type="text" placeholder="Meghna-Sat 1 (LEO 540 km)" />
+      </div>
+      <div class="field">
+        <label>Intruder object <span>debris</span></label>
+        <input id="intruder" type="text" placeholder="Dead rocket fragment SL-16 DEB (~0.4 m)" />
+      </div>
+    </div>
+
+    <div class="fields-grid fields-4">
+      <div class="field">
+        <label>Time to TCA <span>hours</span></label>
+        <input id="tca" type="number" min="0" step="0.5" />
+      </div>
+      <div class="field">
+        <label>Predicted miss <span>meters</span></label>
+        <input id="miss" type="number" min="0" />
+      </div>
+      <div class="field">
+        <label>Position uncertainty <span>± m</span></label>
+        <input id="unc" type="number" min="0" />
+      </div>
+      <div class="field">
+        <label>Collision probability Pc</label>
+        <input id="pc" type="number" min="0" step="0.00001" />
+      </div>
+      <div class="field">
+        <label>Fuel remaining <span>%</span></label>
+        <input id="fuel" type="number" min="0" max="100" />
+      </div>
+      <div class="field">
+        <label>Burn upload deadline <span>hrs from now</span></label>
+        <input id="deadline" type="number" min="0" step="0.5" />
+      </div>
+      <div class="field">
+        <label>Next fresh radar <span>hrs from now</span></label>
+        <input id="radar" type="number" min="0" step="0.5" />
+      </div>
+      <div class="field">
+        <label>Scheduled mission <span>hrs from now</span></label>
+        <input id="mission" type="number" min="0" step="0.5" />
+      </div>
+    </div>
+
+    <!-- Analyze runs the logic; ↺ restores the official case -->
+    <div class="btns">
+      <button type="button" class="btn-primary" id="btn-analyze">▶ Analyze Alert</button>
+      <button type="button" class="btn-ghost" id="btn-reset" title="Restore CDM-2026-884 defaults">↺</button>
+    </div>
+    <p style="margin-top:12px;font-size:11.5px;color:#8b97b5;">
+      ↺ restores the official CDM-2026-884 numbers from the Starter Pack.
+      The encounter picture redraws live as you type.
+    </p>
+  </section>
+
+  <!-- ── 02–06 · RESULT CARDS (filled by app.js) ─────────────── -->
+
+  <div class="results">
+
+    <!-- 02 · THE VERDICT — what to do -->
+    <section class="card">
+      <h2>02 · Final recommendation</h2>
+      <div id="out-verdict"></div>
+    </section>
+
+    <!-- 03 · THE NUMBERS + LIVE ENCOUNTER VISUAL -->
+    <section class="card">
+      <h2>03 · Risk snapshot · encounter view</h2>
+      <div id="out-stats"></div>
+
+      <p class="viz-note">
+        Encounter plane (top-down, illustrative): the pale circle is our satellite's
+        position uncertainty (±), the moving dot is the debris on its straight pass,
+        and the dashed line is the predicted miss distance. Change miss / uncertainty /
+        heading above and watch it update. Speed &amp; heading sliders are
+        <b>visualization only</b> — they do not change the decision.
+      </p>
+      <canvas id="encounter" width="920" height="520"></canvas>
+
+      <div class="viz-controls">
+        <div>
+          <label for="speed">Debris relative speed <output id="speed-out">7.5 km/s</output></label>
+          <input id="speed" type="range" min="5" max="10" step="0.1" value="7.5" />
+        </div>
+        <div>
+          <label for="heading">Debris heading <output id="heading-out">35°</output></label>
+          <input id="heading" type="range" min="0" max="180" step="1" value="35" />
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 + 05 · WHY + WHAT TO DO, side by side -->
+    <div class="two-col">
+      <section class="card">
+        <h2>04 · Decision logic — how we got there</h2>
+        <div id="out-logic"></div>
+      </section>
+      <section class="card">
+        <h2>05 · Next checks — what to do now</h2>
+        <div id="out-checks"></div>
+      </section>
+    </div>
+
+    <!-- 06 · NOTES + ASSUMPTIONS -->
+    <section class="card">
+      <h2>06 · Notes, mission &amp; limits</h2>
+      <div id="out-notes"></div>
+    </section>
+  </div>
+
+  <p class="footer-note">Built for Track A · Public repo required · AI/Tool disclosure included in README.md</p>
+</div>
+
+<!-- Scripts, in dependency order: logic → data → screen code -->
+<script src="js/logic.js"></script>
+<script src="js/scenarios.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,259 @@
+/* ════════════════════════════════════════════════════════════════
+   styles.css — HOW THE PAGE LOOKS (colors, layout, decoration)
+   ─────────────────────────────────────────────────────────────────
+   Bright, clean space theme: light sky background with a subtle
+   star field, white cards, deep-navy text, blue accents.
+   Nothing in this file affects how the tool DECIDES anything.
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── Palette (3 verdict colors + neutrals) ─────────────────────── */
+:root {
+  --bg: #eef4ff;
+  --panel: #ffffff;
+  --line: #e0e9f8;
+  --text: #101c38;
+  --muted: #55688c;
+  --accent: #1677ff;
+  --accent-2: #00b8ff;
+  --green: #00a868;   /* Monitor Only        */
+  --amber: #e08600;   /* Prep & Wait         */
+  --red: #e5484d;     /* Immediate Burn      */
+  --radius: 16px;
+  --shadow: 0 10px 28px rgba(23, 50, 110, .08);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ── Page base: soft sky gradient + faint stars ────────────────── */
+body {
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  color: var(--text);
+  min-height: 100vh;
+  padding: 28px 18px 60px;
+  background:
+    radial-gradient(2px 2px at 12% 8%, rgba(22,119,255,.35) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 32% 18%, rgba(0,120,220,.30) 50%, transparent 51%),
+    radial-gradient(2px 2px at 58% 6%, rgba(22,119,255,.25) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 74% 14%, rgba(0,120,220,.30) 50%, transparent 51%),
+    radial-gradient(2px 2px at 88% 22%, rgba(22,119,255,.28) 50%, transparent 51%),
+    radial-gradient(900px 420px at 85% -10%, #d9eaff 0%, transparent 60%),
+    radial-gradient(700px 380px at -10% 25%, #e2f5ff 0%, transparent 55%),
+    var(--bg);
+}
+.wrap { max-width: 1080px; margin: 0 auto; }
+
+/* ── Header (title + CDM badge) ────────────────────────────────── */
+header.top {
+  display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+  justify-content: space-between; margin-bottom: 16px;
+}
+.brand h1 {
+  font-size: 26px; letter-spacing: .5px;
+  background: linear-gradient(90deg, #0f2a5c, var(--accent), var(--accent-2));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.brand p { color: var(--muted); font-size: 13px; margin-top: 4px; }
+.badge {
+  font-size: 12px; font-weight: 700; padding: 7px 14px; border-radius: 999px;
+  border: 1px solid #cfe4ff; color: var(--accent); background: #eaf3ff;
+}
+
+/* ── Flow bar: the page's reading order at a glance ────────────── */
+.flowbar {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center;
+  background: #ffffff; border: 1px solid var(--line); border-radius: 999px;
+  padding: 9px 18px; margin-bottom: 18px; box-shadow: var(--shadow);
+  font-size: 12.5px; color: var(--muted);
+}
+.flowbar b { color: var(--accent); font-weight: 700; }
+.flowbar .sep { color: #b6c2dd; font-weight: 700; }
+
+/* ── Numbered cards stacked top to bottom ──────────────────────── */
+.results { display: flex; flex-direction: column; gap: 16px; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 20px; box-shadow: var(--shadow);
+}
+.card h2 {
+  font-size: 13px; text-transform: uppercase; letter-spacing: 1.4px;
+  color: var(--accent); margin-bottom: 16px;
+  padding-bottom: 10px; border-bottom: 2px solid #eaf3ff;
+}
+
+/* ── Input form grids (3 text fields, then 8 numeric fields) ───── */
+.fields-grid { display: grid; gap: 12px 14px; margin-bottom: 16px; }
+.fields-3 { grid-template-columns: repeat(3, 1fr); }
+.fields-4 { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 900px) { .fields-3, .fields-4 { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 480px) { .fields-3, .fields-4 { grid-template-columns: 1fr; } }
+.fields-grid .field { margin-bottom: 0; }
+
+.field label {
+  display: flex; justify-content: space-between; gap: 6px;
+  font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 5px;
+}
+.field label span { color: #98a5c4; font-weight: 400; text-align: right; }
+.field input, .field select {
+  width: 100%; background: #f7f9ff; color: var(--text);
+  border: 1.5px solid #dde5f5; border-radius: 10px;
+  padding: 9px 11px; font-size: 14px; font-family: inherit;
+  transition: border-color .15s, box-shadow .15s;
+}
+.field input:focus, .field select:focus {
+  outline: none; border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(22,119,255,.15);
+}
+
+/* ── Scenario preset chips ─────────────────────────────────────── */
+.presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.chip {
+  flex: 0 0 auto; cursor: pointer; font-family: inherit; font-size: 12.5px; font-weight: 700;
+  padding: 8px 14px; border-radius: 999px; color: var(--accent);
+  background: #eef5ff; border: 1.5px solid #cfe4ff;
+  transition: transform .08s, background .15s;
+}
+.chip:hover { background: #dceeff; }
+.chip:active { transform: scale(.97); }
+.chip.active { background: linear-gradient(90deg, var(--accent), var(--accent-2)); color: #fff; border-color: transparent; }
+
+/* ── Buttons ───────────────────────────────────────────────────── */
+.btns { display: flex; gap: 10px; }
+button {
+  flex: 1; cursor: pointer; font-family: inherit; font-weight: 700;
+  border: none; border-radius: 12px; padding: 13px; font-size: 14px;
+  transition: transform .08s, filter .15s, box-shadow .15s;
+}
+button:active { transform: scale(.98); }
+.btn-primary {
+  flex: 3;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2)); color: #ffffff;
+  box-shadow: 0 6px 16px rgba(22,119,255,.30);
+}
+.btn-primary:hover { filter: brightness(1.06); box-shadow: 0 8px 20px rgba(22,119,255,.38); }
+.btn-ghost { background: #ffffff; color: var(--muted); border: 1.5px solid var(--line); flex: 0 0 auto; }
+.btn-ghost:hover { color: var(--accent); border-color: #b9cdf5; }
+
+/* ── Empty placeholder (sections waiting for valid inputs) ─────── */
+.empty {
+  color: var(--muted); font-size: 13.5px; text-align: center;
+  background: #f7f9ff; border: 1.5px dashed #dde5f5;
+  border-radius: 12px; padding: 16px;
+}
+
+/* ── 02 · Verdict card (green / amber / red) ───────────────────── */
+.verdict {
+  border-radius: var(--radius); padding: 20px;
+  border: 1.5px solid var(--line); background: var(--panel);
+  box-shadow: var(--shadow); transition: all .3s;
+}
+.verdict .tag {
+  display: inline-block; font-size: 12px; font-weight: 800;
+  letter-spacing: 1.5px; padding: 5px 13px; border-radius: 999px; margin-bottom: 10px;
+}
+.verdict h3 { font-size: 24px; margin-bottom: 8px; color: var(--text); }
+.verdict p { color: var(--muted); font-size: 14px; line-height: 1.55; }
+.verdict.green { border-color: #a5e9c8; background: linear-gradient(180deg, #effcf6, #ffffff); }
+.verdict.green .tag { background: #d6f7ea; color: #067647; }
+.verdict.amber { border-color: #fcd99b; background: linear-gradient(180deg, #fff8ec, #ffffff); }
+.verdict.amber .tag { background: #ffefcf; color: #b45309; }
+.verdict.red { border-color: #f8c2c6; background: linear-gradient(180deg, #fff1f2, #ffffff); }
+.verdict.red .tag { background: #ffe0e3; color: #c81e26; }
+
+/* ── 03 · Stat tiles ───────────────────────────────────────────── */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 12px; }
+.stat {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 14px; padding: 13px; box-shadow: 0 4px 14px rgba(23,50,110,.05);
+}
+.stat .k { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; }
+.stat .v { font-size: 21px; font-weight: 800; margin-top: 5px; color: var(--text); }
+.stat .s { font-size: 11.5px; color: #7c89a8; margin-top: 3px; }
+.v.ok { color: var(--green); } .v.warn { color: var(--amber); } .v.bad { color: var(--red); }
+
+/* ── 03 · Encounter visual (canvas + visual-only sliders) ──────── */
+.viz-note { font-size: 12px; color: #7c89a8; margin: 14px 0 10px; }
+#encounter {
+  width: 100%; height: auto; display: block;
+  background: linear-gradient(180deg, #0b1e42, #12315f);
+  border-radius: 14px; border: 1.5px solid #1d4078;
+  box-shadow: inset 0 0 40px rgba(0,0,0,.35);
+}
+.viz-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+@media (max-width: 700px) { .viz-controls { grid-template-columns: 1fr; } }
+.viz-controls label {
+  display: flex; justify-content: space-between;
+  font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 4px;
+}
+.viz-controls label output { color: var(--accent); font-weight: 800; }
+.viz-controls input[type="range"] { width: 100%; accent-color: var(--accent); }
+
+/* ── 04 · Decision trace steps ─────────────────────────────────── */
+.logic {
+  background: #f7f9ff; border: 1.5px solid #e8eefb;
+  border-radius: 14px; padding: 16px;
+}
+.logic h4 {
+  font-size: 12px; color: var(--accent); text-transform: uppercase;
+  letter-spacing: 1.2px; margin-bottom: 12px; font-weight: 800;
+}
+.step {
+  display: flex; gap: 12px; padding: 10px 0;
+  border-bottom: 1px dashed #dbe4f5; font-size: 13.5px;
+}
+.step:last-child { border-bottom: none; }
+.step .num {
+  flex: 0 0 22px; height: 22px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #ffffff; font-size: 12px;
+  display: flex; align-items: center; justify-content: center; font-weight: 700;
+  box-shadow: 0 3px 8px rgba(22,119,255,.30);
+}
+.step .txt { color: var(--muted); line-height: 1.5; }
+.step .txt b { color: var(--text); }
+
+/* ── Decision-flow strip (under the trace) ─────────────────────── */
+.tree {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  font-size: 12.5px; color: var(--muted); background: #f7f9ff;
+  border: 1.5px solid #e8eefb; border-radius: 14px; padding: 13px; margin-top: 14px;
+}
+.tree .node {
+  padding: 6px 11px; border-radius: 9px; background: #ffffff;
+  border: 1.5px solid var(--line); color: var(--text); font-weight: 700;
+  box-shadow: 0 3px 8px rgba(23,50,110,.05);
+}
+.tree .node.out-green { border-color: #6ee7b7; color: #067647; }
+.tree .node.out-amber { border-color: #fcd34d; color: #b45309; }
+.tree .node.out-red { border-color: #fda4af; color: #c81e26; }
+.tree .arrow { color: #b6c2dd; font-weight: 700; }
+
+/* ── 05 · "Next checks" list ───────────────────────────────────── */
+.checks { list-style: none; }
+.checks li {
+  padding: 9px 12px; margin-bottom: 8px; border-radius: 10px;
+  background: #ffffff; border: 1px solid var(--line);
+  font-size: 13.5px; display: flex; gap: 10px; align-items: flex-start;
+  box-shadow: 0 3px 10px rgba(23,50,110,.04);
+}
+.checks li:last-child { margin-bottom: 0; }
+.checks li::before { content: "▸"; color: var(--accent); font-weight: 700; }
+.section-label {
+  font-size: 12px; color: var(--accent); text-transform: uppercase;
+  letter-spacing: 1.2px; margin: 18px 0 10px; font-weight: 800;
+}
+#out-notes .section-label:first-child { margin-top: 0; }
+
+/* ── 06 · Assumptions / notes boxes ────────────────────────────── */
+.limits {
+  background: #f4f9ff; border: 1.5px solid #d9e8ff;
+  border-radius: 14px; padding: 15px; font-size: 13px; color: var(--muted); line-height: 1.6;
+}
+.limits b { color: var(--text); }
+
+/* ── Footer ────────────────────────────────────────────────────── */
+.footer-note {
+  margin-top: 26px; text-align: center; color: #8b97b5; font-size: 12px;
+}
