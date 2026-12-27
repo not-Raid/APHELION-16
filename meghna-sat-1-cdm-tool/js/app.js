@@ -289,7 +289,7 @@
   function project(p, baseScale) {
     const q = rotX(rotY(p, azimuth), elevation);
     const persp = 4200 / Math.max(900, 4200 - q.z);
-    return { x: CX + q.x * baseScale * persp, y: CY - q.y * baseScale * persp, depth: q.z };
+    return { x: CX + q.x * baseScale * persp, y: CY - q.y * baseScale * persp, depth: q.z, persp };
   }
   function line3d(pts, baseScale, close) {
     ctx.beginPath();
@@ -355,6 +355,41 @@
     }
     ctx.globalAlpha = 1;
 
+    // ── Earth below the encounter plane (big limb disc) ──────────
+    const earthC = project({ x: 0, y: -rangeM * 2.45, z: 0 }, baseScale);
+    const earthRpx = rangeM * 2.0 * baseScale * earthC.persp;
+    const eg = ctx.createLinearGradient(0, earthC.y - earthRpx, 0, earthC.y + earthRpx);
+    eg.addColorStop(0, "#2b7de0"); eg.addColorStop(0.55, "#1450a8"); eg.addColorStop(1, "#0a2c66");
+    ctx.fillStyle = eg;
+    ctx.beginPath(); ctx.arc(earthC.x, earthC.y, earthRpx, 0, Math.PI * 2); ctx.fill();
+    // Soft continent / cloud blobs, clipped to the disc
+    ctx.save();
+    ctx.beginPath(); ctx.arc(earthC.x, earthC.y, earthRpx, 0, Math.PI * 2); ctx.clip();
+    const blobs = [[-0.45, -0.55, 0.28, 0.13], [-0.05, -0.72, 0.34, 0.15], [0.35, -0.5, 0.24, 0.11], [-0.25, -0.25, 0.3, 0.12], [0.15, -0.32, 0.36, 0.14]];
+    ctx.fillStyle = "rgba(190,230,255,.09)";
+    for (const [bx, by, bw, bh] of blobs) {
+      ctx.beginPath();
+      ctx.ellipse(earthC.x + bx * earthRpx, earthC.y + by * earthRpx, bw * earthRpx, bh * earthRpx, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = "rgba(255,255,255,.05)";
+    for (const [bx, by, bw, bh] of blobs) {
+      ctx.beginPath();
+      ctx.ellipse(earthC.x + bx * earthRpx * 1.06, earthC.y + by * earthRpx - 8, bw * earthRpx * 0.7, bh * earthRpx * 0.55, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    // Atmosphere rim glow
+    ctx.strokeStyle = "rgba(125,211,252,.35)"; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.arc(earthC.x, earthC.y, earthRpx, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = "rgba(186,230,253,.9)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(earthC.x, earthC.y, earthRpx, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "rgba(230,244,255,.9)";
+    ctx.font = "700 12px 'Segoe UI', sans-serif";
+    ctx.fillText("E A R T H",
+                 Math.min(W - 90, Math.max(10, earthC.x - earthRpx * 0.62)),
+                 Math.min(H - 10, Math.max(18, earthC.y - earthRpx * 0.38)));
+
     // ── Encounter-plane grid (every 250 m, faint) ────────────────
     ctx.strokeStyle = "rgba(160,200,255,.13)";
     ctx.lineWidth = 1;
@@ -365,11 +400,19 @@
 
     // ── Uncertainty wireframe sphere (red = overlaps path) ───────
     const R = Math.max(unc, 1);
-    const sphereColor = overlap ? "rgba(255,110,125,.55)" : "rgba(63,224,160,.5)";
+    const sphereColor = overlap ? "rgba(255,110,125,.45)" : "rgba(63,224,160,.42)";
     ctx.strokeStyle = sphereColor;
     ctx.lineWidth = 1.2;
-    // Latitude circles
-    for (const latDeg of [-60, -30, 0, 30, 60]) {
+    // Soft filled volume behind the wireframe (reads as a sphere)
+    const sphereC = project({ x: 0, y: 0, z: 0 }, baseScale);
+    const sphereRpx = R * baseScale;
+    const sg = ctx.createRadialGradient(sphereC.x - sphereRpx * 0.35, sphereC.y - sphereRpx * 0.35, sphereRpx * 0.15, sphereC.x, sphereC.y, sphereRpx);
+    if (overlap) { sg.addColorStop(0, "rgba(255,110,125,.20)"); sg.addColorStop(1, "rgba(255,110,125,.05)"); }
+    else { sg.addColorStop(0, "rgba(63,224,160,.16)"); sg.addColorStop(1, "rgba(63,224,160,.04)"); }
+    ctx.fillStyle = sg;
+    ctx.beginPath(); ctx.arc(sphereC.x, sphereC.y, sphereRpx, 0, Math.PI * 2); ctx.fill();
+    // Latitude circles (sparse = cleaner)
+    for (const latDeg of [-35, 0, 35]) {
       const phi = latDeg * Math.PI / 180, ringR = R * Math.cos(phi), yy = R * Math.sin(phi);
       const pts = [];
       for (let k = 0; k <= 28; k++) {
@@ -379,7 +422,7 @@
       line3d(pts, baseScale);
     }
     // Meridians
-    for (const lonDeg of [0, 45, 90, 135]) {
+    for (const lonDeg of [0, 60, 120]) {
       const lam = lonDeg * Math.PI / 180, pts = [];
       for (let k = 0; k <= 20; k++) {
         const t = -Math.PI / 2 + k / 20 * Math.PI;
@@ -403,13 +446,19 @@
     line3d([{ x: 0, y: 0, z: 0 }, closest], baseScale);
     ctx.setLineDash([]);
 
-    // ── Our satellite at origin: solar panels + body box ─────────
+    // ── Our satellite at origin: glow + solar panels + body box ────
+    const satScreen = project({ x: 0, y: 0, z: 0 }, baseScale);
+    const satGlow = ctx.createRadialGradient(satScreen.x, satScreen.y, 0, satScreen.x, satScreen.y, 42);
+    satGlow.addColorStop(0, "rgba(180,225,255,.55)");
+    satGlow.addColorStop(1, "rgba(180,225,255,0)");
+    ctx.fillStyle = satGlow;
+    ctx.beginPath(); ctx.arc(satScreen.x, satScreen.y, 42, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = "rgba(43,125,224,.9)";
     ctx.strokeStyle = "rgba(191,227,255,.9)";
     ctx.lineWidth = 1;
-    poly3d([{ x: -175, y: -22, z: 0 }, { x: -55, y: -22, z: 0 }, { x: -55, y: 22, z: 0 }, { x: -175, y: 22, z: 0 }], baseScale);
-    poly3d([{ x: 55, y: -22, z: 0 }, { x: 175, y: -22, z: 0 }, { x: 175, y: 22, z: 0 }, { x: 55, y: 22, z: 0 }], baseScale);
-    const boxHalf = 46;
+    poly3d([{ x: -265, y: -34, z: 0 }, { x: -72, y: -34, z: 0 }, { x: -72, y: 34, z: 0 }, { x: -265, y: 34, z: 0 }], baseScale);
+    poly3d([{ x: 72, y: -34, z: 0 }, { x: 265, y: -34, z: 0 }, { x: 265, y: 34, z: 0 }, { x: 72, y: 34, z: 0 }], baseScale);
+    const boxHalf = 68;
     const corners = [];
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
       corners.push({ x: sx * boxHalf, y: sy * boxHalf * 0.7, z: sz * boxHalf });
@@ -426,9 +475,9 @@
     // ── Debris fragment: tumbling octahedron ─────────────────────
     const tumble = debrisS * 0.01;
     const verts = [
-      { x: 72, y: 0, z: 0 }, { x: -72, y: 0, z: 0 },
-      { x: 0, y: 56, z: 0 }, { x: 0, y: -56, z: 0 },
-      { x: 0, y: 0, z: 72 }, { x: 0, y: 0, z: -72 }
+      { x: 98, y: 0, z: 0 }, { x: -98, y: 0, z: 0 },
+      { x: 0, y: 76, z: 0 }, { x: 0, y: -76, z: 0 },
+      { x: 0, y: 0, z: 98 }, { x: 0, y: 0, z: -98 }
     ].map(p => {
       const q = rotY(rotX(p, tumble * 0.7), tumble);
       return { x: q.x + debrisPos.x, y: q.y + debrisPos.y, z: q.z + debrisPos.z };
@@ -441,10 +490,10 @@
     }
     const dScreen = project(debrisPos, baseScale);
     ctx.fillStyle = "#ffb545";
-    ctx.beginPath(); ctx.arc(dScreen.x, dScreen.y, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(dScreen.x, dScreen.y, 5, 0, Math.PI * 2); ctx.fill();
 
     // ── Labels at projected positions ────────────────────────────
-    const satLabel = project({ x: 120, y: 95, z: 0 }, baseScale);
+    const satLabel = project({ x: 150, y: 155, z: 0 }, baseScale);
     const missMid = project({ x: closest.x / 2, y: 0, z: closest.z / 2 }, baseScale);
     const uncLabel = project({ x: R * 0.72, y: R * 0.72, z: 0 }, baseScale);
     ctx.font = "600 16px 'Segoe UI', sans-serif";
@@ -455,8 +504,8 @@
     ctx.fillText("±" + Math.round(unc) + " m uncertainty" + (overlap ? " — overlaps path" : ""), uncLabel.x + 10, uncLabel.y + 16);
     ctx.fillStyle = "#ffffff";
     ctx.fillText("miss " + Math.round(miss) + " m",
-                 Math.min(W - 120, Math.max(8, missMid.x - 70)),
-                 Math.min(H - 10, Math.max(18, missMid.y - 10)));
+                 Math.min(W - 120, Math.max(8, missMid.x - 115)),
+                 Math.min(H - 10, Math.max(18, missMid.y + 24)));
     ctx.fillStyle = "#ffcf99";
     ctx.fillText("SL-16 DEB",
                  Math.min(W - 110, Math.max(8, dScreen.x + 12)),
