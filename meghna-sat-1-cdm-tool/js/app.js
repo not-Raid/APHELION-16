@@ -15,6 +15,12 @@
   const SCEN = window.CDM_SCENARIOS;    // js/scenarios.js
   const $ = (id) => document.getElementById(id);
 
+  // Escape user-typed text before inserting into innerHTML (injection-proof)
+  function esc(s) {
+    return String(s ?? "").replace(/[&<>"']/g, c =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
   const OFFICIAL_FIELDS = ["cdm", "sat", "intruder", "tca", "miss", "unc",
                            "pc", "fuel", "deadline", "radar", "mission"];
 
@@ -79,9 +85,9 @@
     // STEP B · read numbers + ask the decision engine (logic.js)
     const v = values();
     const r = L.decide(v);
-    const cdm = $("cdm").value || "CDM-2026-884";
-    const sat = $("sat").value;
-    const intruder = $("intruder").value;
+    const cdm = esc($("cdm").value || "CDM-2026-884");
+    const sat = esc($("sat").value);
+    const intruder = esc($("intruder").value);
 
     // ── Supporting notes (card 06) ───────────────────────────────────
     const fuelNote = r.fuelOk
@@ -165,6 +171,7 @@
         <div class="step"><div class="num">2</div><div class="txt">
           <b>Overlap test:</b> ${v.miss} m &lt; ±${v.unc} m → the predicted paths <b>${r.overlap ? "overlap" : "do not overlap"}</b>
           (uncertainty ${r.overlap ? "is wider than" : "fits inside"} the miss distance).
+          Screening overlap alone does not give a collision chance — Pc is tested next.
         </div></div>
         <div class="step"><div class="num">3</div><div class="txt">
           <b>Threshold test:</b> Pc ${L.fmtSci(v.pc)} ${r.pcAbove ? "≥" : "&lt;"} 1 in 10,000 → maneuver planning
@@ -208,9 +215,11 @@
 
       <div class="section-label">Stated assumptions &amp; limits</div>
       <div class="limits">
-        • Assumes the Pc value and ±${v.unc} m uncertainty supplied in the CDM are current and Gaussian-distributed
-        around the predicted trajectory.<br/>
-        • Assumes fuel cost of one avoidance burn ≈ 2 months of mission life (Starter Pack value).<br/>
+        • Assumes Pc and ±${v.unc} m uncertainty from the CDM are current and Gaussian-distributed around the predicted trajectory.<br/>
+        • Overlap is only geometric screening (miss inside the uncertainty region). It does not by itself give a collision chance — Pc estimates that, using encounter geometry and object sizes this simplified model does not compute; real assessments use full covariance data.<br/>
+        • The ≈2-month fuel cost of one burn is a Starter Pack scenario value, not a universal constant — real ΔV cost depends on the maneuver.<br/>
+        • The 1-in-100 escalation line is this team's chosen safety margin above the Starter Pack threshold, not a universal rule for all operators.<br/>
+        • Fuel and the scheduled mission affect cost, justification and planning — they do not override the safety verdict: a needed burn is not cancelled because fuel is low, and a mission pass is never a reason to ignore collision risk.<br/>
         • Does <b>not</b> model thruster pointing error, second-order gravitational perturbations, or
         conjunction with other tracked objects in the same window.<br/>
         • Recommendation is decision-support only — final authority rests with the flight-dynamics supervisor.<br/>
@@ -245,8 +254,20 @@
 
   let debrisPx = -780;        // debris position along its path (px)
   let lastT = performance.now();
+  // Pause the animation while the canvas is off-screen (saves CPU/battery)
+  let canvasVisible = true;
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(entries => {
+      canvasVisible = entries[0].isIntersecting;
+    }, { threshold: 0.05 }).observe(canvas);
+  }
 
   function drawEncounter(now) {
+    if (!canvasVisible || document.hidden) {
+      lastT = now;
+      requestAnimationFrame(drawEncounter);
+      return;
+    }
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
 

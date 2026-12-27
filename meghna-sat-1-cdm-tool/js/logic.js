@@ -28,6 +28,8 @@ window.CDMLogic = (() => {
   // uncertainty, Pc > 1, fuel > 100%, empty) instead of deciding on them.
   const RULES = [
     { id: "cdm",      label: "Alert ID",              type: "text" },
+    { id: "sat",      label: "Protected satellite",   type: "text" },
+    { id: "intruder", label: "Intruder object",       type: "text" },
     { id: "tca",      label: "Time to TCA",           min: 0 },
     { id: "miss",     label: "Predicted miss",        min: 0 },
     { id: "unc",      label: "Position uncertainty",  min: 0 },
@@ -37,6 +39,12 @@ window.CDMLogic = (() => {
     { id: "radar",    label: "Next fresh radar",      min: 0 },
     { id: "mission",  label: "Scheduled mission",     min: 0 },
   ];
+
+  // Escape user-typed text before it is shown via innerHTML (injection-proof).
+  function escapeHtml(s) {
+    return String(s ?? "").replace(/[&<>"']/g, c =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
 
   // validate(rawValues) → array of human-readable error strings.
   // Empty array = every input is physically valid.
@@ -50,8 +58,13 @@ window.CDMLogic = (() => {
         continue;
       }
       if (raw === "") { errors.push(`<b>${r.label}:</b> enter a number`); continue; }
-      const v = parseFloat(raw);
-      if (isNaN(v)) { errors.push(`<b>${r.label}:</b> "${raw}" is not a valid number`); continue; }
+      // Strict whole-string number: rejects "12abc", "0x10", "1,000", "--5"
+      // (parseFloat alone would silently accept "12abc" as 12).
+      if (!/^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(raw)) {
+        errors.push(`<b>${r.label}:</b> "${escapeHtml(raw)}" is not a valid number`);
+        continue;
+      }
+      const v = Number(raw);
       if (r.min !== undefined && v < r.min) {
         errors.push(`<b>${r.label}:</b> must be ${r.min === 0 ? "0 or more" : r.min + " or more"} — you entered ${v}`);
         continue;
@@ -141,8 +154,9 @@ window.CDMLogic = (() => {
       title = "MONITOR ONLY";
       why = overlap
         ? "Pc is <b>below</b> the 1-in-10,000 maneuver-planning threshold, so no avoidance action is " +
-          "warranted even though the uncertainty bubble still overlaps the predicted miss. Keep " +
-          "tracking — the next radar pass will refine both numbers."
+          "warranted even though the uncertainty bubble still overlaps the predicted miss. Overlap only " +
+          "means a collision cannot be ruled out geometrically; in this simplified model the estimated " +
+          "probability governs the action. Keep tracking — the next radar pass will refine both numbers."
         : "The predicted miss distance sits outside the uncertainty bubble and Pc is below the " +
           "1-in-10,000 maneuver-planning threshold. No avoidance action is warranted; keep tracking.";
     } else {
