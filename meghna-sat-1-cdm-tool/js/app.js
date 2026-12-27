@@ -232,19 +232,21 @@
   }
 
   // ═════════════════════════════════════════════════════════════════
-  //  ENCOUNTER VISUAL — top-down "B-plane" picture on <canvas>
-  //  Satellite at the centre inside its uncertainty circle; debris
-  //  flies a straight path offset by the miss distance, at the
-  //  heading angle, its speed set by the speed slider. Everything
-  //  is read live from the form each frame — type a new miss or
-  //  uncertainty and the picture changes immediately.
-  //  (Illustrative geometry only — the DECISION never reads this.)
+  //  ENCOUNTER VISUAL — interactive 3D schematic (custom renderer)
+  //  ─────────────────────────────────────────────────────────────────
+  //  A small software 3D engine on a 2D canvas: world points are
+  //  rotated (azimuth/elevation) and perspective-projected to screen.
+  //  Drag to orbit · scroll to zoom · it slowly auto-rotates when idle.
+  //  Satellite at origin, uncertainty = wireframe sphere, debris flies
+  //  a straight pass offset by the miss distance. ILLUSTRATIVE
+  //  GEOMETRY ONLY — the decision never reads this picture, and it is
+  //  not an orbital-mechanics simulation. No external libraries.
   // ═════════════════════════════════════════════════════════════════
   const canvas = $("encounter");
   const ctx = canvas.getContext("2d");
   const W = canvas.width, H = canvas.height, CX = W / 2, CY = H / 2;
 
-  // Fixed star field (deterministic pseudo-random positions)
+  // Fixed star field background (deterministic pseudo-random positions)
   const stars = [];
   for (let i = 0; i < 110; i++) {
     const x = ((Math.sin(i * 127.1) * 43758.5) % 1 + 1) % 1;
@@ -252,8 +254,27 @@
     stars.push({ x: x * W, y: y * H, r: 0.8 + (i % 3) * 0.6, a: 0.30 + (i % 5) * 0.13, ph: i * 1.37 });
   }
 
-  let debrisPx = -780;        // debris position along its path (px)
-  let lastT = performance.now();
+  // ── Camera state (drag to orbit, wheel to zoom) ───────────────────
+  let azimuth = -0.7, elevation = 0.48, zoomF = 1;
+  let dragging = false, lastPX = 0, lastPY = 0;
+  canvas.addEventListener("pointerdown", e => {
+    dragging = true; lastPX = e.clientX; lastPY = e.clientY;
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* partially supported */ }
+  });
+  canvas.addEventListener("pointermove", e => {
+    if (!dragging) return;
+    azimuth += (e.clientX - lastPX) * 0.005;
+    elevation = Math.max(-1.25, Math.min(1.25, elevation + (e.clientY - lastPY) * 0.005));
+    lastPX = e.clientX; lastPY = e.clientY;
+  });
+  const endDrag = () => { dragging = false; };
+  canvas.addEventListener("pointerup", endDrag);
+  canvas.addEventListener("pointercancel", endDrag);
+  canvas.addEventListener("wheel", e => {
+    e.preventDefault();
+    zoomF = Math.max(0.5, Math.min(2.6, zoomF * Math.exp(-e.deltaY * 0.001)));
+  }, { passive: false });
+
   // Pause the animation while the canvas is off-screen (saves CPU/battery)
   let canvasVisible = true;
   if ("IntersectionObserver" in window) {
@@ -261,6 +282,35 @@
       canvasVisible = entries[0].isIntersecting;
     }, { threshold: 0.05 }).observe(canvas);
   }
+
+  // ── Tiny 3D math helpers ───────────────────────────────────────────
+  function rotY(p, a) { const c = Math.cos(a), s = Math.sin(a); return { x: p.x * c + p.z * s, y: p.y, z: -p.x * s + p.z * c }; }
+  function rotX(p, a) { const c = Math.cos(a), s = Math.sin(a); return { x: p.x, y: p.y * c - p.z * s, z: p.y * s + p.z * c }; }
+  function project(p, baseScale) {
+    const q = rotX(rotY(p, azimuth), elevation);
+    const persp = 4200 / Math.max(900, 4200 - q.z);
+    return { x: CX + q.x * baseScale * persp, y: CY - q.y * baseScale * persp, depth: q.z };
+  }
+  function line3d(pts, baseScale, close) {
+    ctx.beginPath();
+    pts.forEach((p, i) => {
+      const s = project(p, baseScale);
+      if (i === 0) ctx.moveTo(s.x, s.y); else ctx.lineTo(s.x, s.y);
+    });
+    if (close) ctx.closePath();
+    ctx.stroke();
+  }
+  function poly3d(pts, baseScale) {
+    ctx.beginPath();
+    pts.forEach((p, i) => {
+      const s = project(p, baseScale);
+      if (i === 0) ctx.moveTo(s.x, s.y); else ctx.lineTo(s.x, s.y);
+    });
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+
+  let debrisS = -900;         // debris position along its path (metres)
+  let lastT = performance.now();
 
   function drawEncounter(now) {
     if (!canvasVisible || document.hidden) {
@@ -270,6 +320,7 @@
     }
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
+    if (!dragging) azimuth += dt * 0.12;   // gentle auto-orbit when idle
 
     // Read live values (clamped so the picture is always drawable)
     const miss = Math.max(0, num("miss"));
@@ -278,150 +329,142 @@
     const headingDeg = parseFloat($("heading").value) || 0;
     const overlap = miss < unc;
 
-    // Debris motion: crosses the frame, speed slider sets the pace
-    debrisPx += dt * (30 + speed * 24);
-    if (debrisPx > 780) debrisPx = -780;
-
-    // Geometry: scale so the bigger of (miss, uncertainty) fits nicely
+    // Fit: whole uncertainty sphere + path should fit the canvas
     const rangeM = Math.max(miss, unc, 200) * 1.45;
-    const scale = (Math.min(W, H) / 2 - 46) / rangeM;   // px per metre
+    const baseScale = ((Math.min(W, H) / 2 - 46) / rangeM) * zoomF;
 
-    const a = headingDeg * Math.PI / 180;
-    const dir = { x: Math.cos(a), y: Math.sin(a) };     // along debris path
-    const nrm = { x: -Math.sin(a), y: Math.cos(a) };    // across the path
-    const closest = { x: CX + nrm.x * miss * scale, y: CY + nrm.y * miss * scale };
-    const R = unc * scale;
+    // Debris motion along its straight path (metres, wraps around)
+    debrisS += dt * speed * 45;
+    const sLimit = rangeM * 1.7;
+    if (debrisS > sLimit) debrisS = -sLimit;
 
-    // ── Background + stars ───────────────────────────────────────
+    const hRad = headingDeg * Math.PI / 180;
+    const dirH = { x: Math.cos(hRad), z: Math.sin(hRad) };        // along path
+    const nrmH = { x: -Math.sin(hRad), z: Math.cos(hRad) };       // across path
+    const closest = { x: nrmH.x * miss, y: 0, z: nrmH.z * miss }; // miss point
+    const debrisPos = {
+      x: closest.x + dirH.x * debrisS, y: 0, z: closest.z + dirH.z * debrisS
+    };
+
+    // ── Background + twinkling stars ─────────────────────────────
     ctx.clearRect(0, 0, W, H);
     for (const s of stars) {
-      ctx.globalAlpha = s.a * (0.65 + 0.35 * Math.sin(now / 650 + s.ph));   // twinkle
+      ctx.globalAlpha = s.a * (0.65 + 0.35 * Math.sin(now / 650 + s.ph));
       ctx.fillStyle = "#d6ecff";
       ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalAlpha = 1;
 
-    // ── Finder-chart grid + range rings (250 m steps) ────────────
-    ctx.strokeStyle = "rgba(160,200,255,.07)";
+    // ── Encounter-plane grid (every 250 m, faint) ────────────────
+    ctx.strokeStyle = "rgba(160,200,255,.13)";
     ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let gx = 0; gx <= W; gx += 92) { ctx.moveTo(gx, 0); ctx.lineTo(gx, H); }
-    for (let gy = 0; gy <= H; gy += 92) { ctx.moveTo(0, gy); ctx.lineTo(W, gy); }
-    ctx.stroke();
-    ctx.strokeStyle = "rgba(255,255,255,.06)";
-    for (let rr = 250 * scale; rr < Math.max(W, H); rr += 250 * scale) {
-      ctx.beginPath(); ctx.arc(CX, CY, rr, 0, Math.PI * 2); ctx.stroke();
+    for (let g = -rangeM; g <= rangeM; g += 250) {
+      line3d([{ x: g, y: 0, z: -rangeM }, { x: g, y: 0, z: rangeM }], baseScale);
+      line3d([{ x: -rangeM, y: 0, z: g }, { x: rangeM, y: 0, z: g }], baseScale);
     }
 
-    // ── Earth's limb along the bottom (we are in LEO, 540 km up) ──
-    const earthR = 720, earthCY = H + 640;
-    const eg = ctx.createLinearGradient(0, H - 90, 0, H);
-    eg.addColorStop(0, "#1d63c4"); eg.addColorStop(1, "#0b2f6e");
-    ctx.beginPath(); ctx.arc(CX, earthCY, earthR, Math.PI, 2 * Math.PI);
-    ctx.closePath();
-    ctx.fillStyle = eg; ctx.fill();
-    ctx.beginPath(); ctx.arc(CX, earthCY, earthR, Math.PI, 2 * Math.PI);
-    ctx.strokeStyle = "rgba(140,210,255,.85)"; ctx.lineWidth = 3; ctx.stroke();
-    ctx.fillStyle = "rgba(230,244,255,.9)";
-    ctx.font = "600 12px 'Segoe UI', sans-serif";
-    ctx.fillText("EARTH · satellite altitude 540 km", CX - 105, H - 30);
+    // ── Uncertainty wireframe sphere (red = overlaps path) ───────
+    const R = Math.max(unc, 1);
+    const sphereColor = overlap ? "rgba(255,110,125,.55)" : "rgba(63,224,160,.5)";
+    ctx.strokeStyle = sphereColor;
+    ctx.lineWidth = 1.2;
+    // Latitude circles
+    for (const latDeg of [-60, -30, 0, 30, 60]) {
+      const phi = latDeg * Math.PI / 180, ringR = R * Math.cos(phi), yy = R * Math.sin(phi);
+      const pts = [];
+      for (let k = 0; k <= 28; k++) {
+        const t = k / 28 * Math.PI * 2;
+        pts.push({ x: ringR * Math.cos(t), y: yy, z: ringR * Math.sin(t) });
+      }
+      line3d(pts, baseScale);
+    }
+    // Meridians
+    for (const lonDeg of [0, 45, 90, 135]) {
+      const lam = lonDeg * Math.PI / 180, pts = [];
+      for (let k = 0; k <= 20; k++) {
+        const t = -Math.PI / 2 + k / 20 * Math.PI;
+        pts.push({ x: R * Math.cos(t) * Math.cos(lam), y: R * Math.sin(t), z: R * Math.cos(t) * Math.sin(lam) });
+      }
+      line3d(pts, baseScale);
+    }
 
-    // ── Uncertainty circle around our satellite ──────────────────
-    ctx.beginPath();
-    ctx.arc(CX, CY, R, 0, Math.PI * 2);
-    ctx.fillStyle = overlap ? "rgba(255,93,108,.13)" : "rgba(47,224,139,.12)";
-    ctx.fill();
-    ctx.strokeStyle = overlap ? "#ff7684" : "#3fe0a0";
-    ctx.lineWidth = 2;
-    ctx.setLineDash([8, 6]);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // ── Debris path line (straight pass, offset by the miss) ─────
+    // ── Debris trajectory (straight line through closest point) ──
     ctx.strokeStyle = "rgba(255,170,80,.85)";
     ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(closest.x - dir.x * 760, closest.y - dir.y * 760);
-    ctx.lineTo(closest.x + dir.x * 760, closest.y + dir.y * 760);
-    ctx.stroke();
+    line3d([
+      { x: closest.x - dirH.x * sLimit, y: 0, z: closest.z - dirH.z * sLimit },
+      { x: closest.x + dirH.x * sLimit, y: 0, z: closest.z + dirH.z * sLimit }
+    ], baseScale);
 
-    // ── Predicted miss distance (dashed, satellite → closest point)
+    // ── Predicted miss distance (dashed: satellite → closest) ────
     ctx.strokeStyle = "#ffffff";
     ctx.lineWidth = 2;
     ctx.setLineDash([6, 6]);
-    ctx.beginPath(); ctx.moveTo(CX, CY); ctx.lineTo(closest.x, closest.y); ctx.stroke();
+    line3d([{ x: 0, y: 0, z: 0 }, closest], baseScale);
     ctx.setLineDash([]);
 
-    // ── Our satellite (centre, glowing dot + crosshair) ──────────
-    const glow = ctx.createRadialGradient(CX, CY, 0, CX, CY, 22);
-    glow.addColorStop(0, "rgba(120,200,255,.9)");
-    glow.addColorStop(1, "rgba(120,200,255,0)");
-    ctx.fillStyle = glow;
-    ctx.beginPath(); ctx.arc(CX, CY, 22, 0, Math.PI * 2); ctx.fill();
-    // Solar panels either side of the satellite body
-    ctx.fillStyle = "#2b7de0";
+    // ── Our satellite at origin: solar panels + body box ─────────
+    ctx.fillStyle = "rgba(43,125,224,.9)";
     ctx.strokeStyle = "rgba(191,227,255,.9)";
     ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.rect(CX - 32, CY - 4, 22, 8); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.rect(CX + 10, CY - 4, 22, 8); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath(); ctx.arc(CX, CY, 6, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "rgba(255,255,255,.55)";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(CX - 16, CY); ctx.lineTo(CX + 16, CY);
-    ctx.moveTo(CX, CY - 16); ctx.lineTo(CX, CY + 16);
-    ctx.stroke();
-
-    // ── Debris dot (moving along its path; hidden while off-frame) ──
-    const dx = closest.x + dir.x * debrisPx;
-    const dy = closest.y + dir.y * debrisPx;
-    const onScreen = dx >= -25 && dx <= W + 25 && dy >= -25 && dy <= H + 25;
-    if (onScreen) {
-      const dGlow = ctx.createRadialGradient(dx, dy, 0, dx, dy, 16);
-      dGlow.addColorStop(0, "rgba(255,170,80,.85)");
-      dGlow.addColorStop(1, "rgba(255,170,80,0)");
-      ctx.fillStyle = dGlow;
-      ctx.beginPath(); ctx.arc(dx, dy, 16, 0, Math.PI * 2); ctx.fill();
-      // Tumbling debris fragment (irregular polygon, spins as it flies)
-      const rot = debrisPx * 0.02;
-      ctx.fillStyle = "#ffb545";
-      ctx.strokeStyle = "#ff8a3d";
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      for (let k = 0; k < 6; k++) {
-        const ang = rot + k * Math.PI / 3;
-        const rad = (k % 2) ? 4.2 : 6.4;
-        const px2 = dx + Math.cos(ang) * rad, py2 = dy + Math.sin(ang) * rad;
-        if (k) ctx.lineTo(px2, py2); else ctx.moveTo(px2, py2);
-      }
-      ctx.closePath(); ctx.fill(); ctx.stroke();
+    poly3d([{ x: -175, y: -22, z: 0 }, { x: -55, y: -22, z: 0 }, { x: -55, y: 22, z: 0 }, { x: -175, y: 22, z: 0 }], baseScale);
+    poly3d([{ x: 55, y: -22, z: 0 }, { x: 175, y: -22, z: 0 }, { x: 175, y: 22, z: 0 }, { x: 55, y: 22, z: 0 }], baseScale);
+    const boxHalf = 46;
+    const corners = [];
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+      corners.push({ x: sx * boxHalf, y: sy * boxHalf * 0.7, z: sz * boxHalf });
+    }
+    // corners index: (x,y,z) binary — edges differ in exactly one coordinate
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.8;
+    for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) {
+      const a = corners[i], b = corners[j];
+      const diffs = (a.x !== b.x) + (a.y !== b.y) + (a.z !== b.z);
+      if (diffs === 1) line3d([a, b], baseScale);
     }
 
-    // ── Labels ───────────────────────────────────────────────────
+    // ── Debris fragment: tumbling octahedron ─────────────────────
+    const tumble = debrisS * 0.01;
+    const verts = [
+      { x: 72, y: 0, z: 0 }, { x: -72, y: 0, z: 0 },
+      { x: 0, y: 56, z: 0 }, { x: 0, y: -56, z: 0 },
+      { x: 0, y: 0, z: 72 }, { x: 0, y: 0, z: -72 }
+    ].map(p => {
+      const q = rotY(rotX(p, tumble * 0.7), tumble);
+      return { x: q.x + debrisPos.x, y: q.y + debrisPos.y, z: q.z + debrisPos.z };
+    });
+    ctx.strokeStyle = "#ff8a3d";
+    ctx.lineWidth = 1.6;
+    for (let i = 0; i < 6; i++) for (let j = i + 1; j < 6; j++) {
+      if (j === i + 1 && i % 2 === 0) continue;   // skip opposite pairs (0-1, 2-3, 4-5)
+      line3d([verts[i], verts[j]], baseScale);
+    }
+    const dScreen = project(debrisPos, baseScale);
+    ctx.fillStyle = "#ffb545";
+    ctx.beginPath(); ctx.arc(dScreen.x, dScreen.y, 3, 0, Math.PI * 2); ctx.fill();
+
+    // ── Labels at projected positions ────────────────────────────
+    const satLabel = project({ x: 120, y: 95, z: 0 }, baseScale);
+    const missMid = project({ x: closest.x / 2, y: 0, z: closest.z / 2 }, baseScale);
+    const uncLabel = project({ x: R * 0.72, y: R * 0.72, z: 0 }, baseScale);
     ctx.font = "600 16px 'Segoe UI', sans-serif";
     ctx.fillStyle = "#eaf3ff";
-    ctx.fillText("Meghna-Sat 1", CX + 14, CY - 12);
+    ctx.fillText("Meghna-Sat 1", satLabel.x + 8, satLabel.y);
     ctx.font = "500 14px 'Segoe UI', sans-serif";
     ctx.fillStyle = overlap ? "#ffb3ba" : "#9ff0cd";
-    ctx.fillText("±" + Math.round(unc) + " m uncertainty" + (overlap ? " — overlaps path" : ""), CX + 16, CY + R + 22);
+    ctx.fillText("±" + Math.round(unc) + " m uncertainty" + (overlap ? " — overlaps path" : ""), uncLabel.x + 10, uncLabel.y + 16);
     ctx.fillStyle = "#ffffff";
-    // Miss label sits beside the dashed line, away from the centre labels
-    const missLabelX = (CX + closest.x) / 2 - dir.x * 58 - 34;
-    const missLabelY = (CY + closest.y) / 2 - dir.y * 58 + 18;
     ctx.fillText("miss " + Math.round(miss) + " m",
-                 Math.min(W - 120, Math.max(8, missLabelX)),
-                 Math.min(H - 10, Math.max(18, missLabelY)));
+                 Math.min(W - 120, Math.max(8, missMid.x - 70)),
+                 Math.min(H - 10, Math.max(18, missMid.y - 10)));
     ctx.fillStyle = "#ffcf99";
-    if (onScreen) {
-      const labelX = Math.min(W - 150, Math.max(10, dx + 14));
-      const labelY = Math.min(H - 12, Math.max(18, dy - 14));
-      ctx.fillText("SL-16 DEB", labelX, labelY);
-    }
+    ctx.fillText("SL-16 DEB",
+                 Math.min(W - 110, Math.max(8, dScreen.x + 12)),
+                 Math.min(H - 10, Math.max(18, dScreen.y - 12)));
 
-    // ── Scale bar (bottom-left) ──────────────────────────────────
+    // ── Scale bar (bottom-left, screen-space metres) ─────────────
     const unit = rangeM > 1800 ? 1000 : rangeM > 900 ? 500 : 250;
-    const unitPx = unit * scale;
+    const unitPx = unit * baseScale;
     ctx.strokeStyle = "rgba(255,255,255,.75)";
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -433,7 +476,7 @@
     ctx.font = "500 13px 'Segoe UI', sans-serif";
     ctx.fillText(unit + " m", 18, H - 38);
 
-    // ── Compass (top-right, finder-chart style) ──────────────────
+    // ── Compass (top-right, screen up) ───────────────────────────
     ctx.strokeStyle = "rgba(255,255,255,.5)";
     ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.arc(W - 40, 42, 17, 0, Math.PI * 2); ctx.stroke();
