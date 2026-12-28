@@ -22,6 +22,7 @@ const VALIDATION_RULES = [
   { id: "deadline", label: "Burn upload deadline", min: 0 },
   { id: "radar", label: "Next fresh radar", min: 0, optional: true },
   { id: "mission", label: "Scheduled mission", min: 0 },
+  { id: "ageH", label: "CDM data age", min: 0 },
 ];
 
 const BN_STRINGS = {
@@ -118,12 +119,12 @@ function readEvaluationInput() {
     velocityKmS: Number($("speed")?.value) || 7.5,
     pc: Number($("pc")?.value),
     tcaH: Number($("tca")?.value),
-    ageH: 4,
+    ageH: Number($("ageH")?.value ?? 4),
     radarEtaH: radarRaw === "" ? null : Number(radarRaw),
     deadlineH: Number($("deadline")?.value),
     fuelPct: Number($("fuel")?.value),
     missionTask: Number.isFinite(missionH) ? `Scheduled pass in ${missionH}h` : "",
-    conflict: false,
+    conflict: $("conflict")?.value === "true",
   };
 }
 
@@ -189,6 +190,8 @@ function loadScenario(presetKey) {
   $("deadline").value = s.deadlineH;
   $("radar").value = s.radarEtaH ?? "";
   $("mission").value = s.missionTask?.match(/(\d+(?:\.\d+)?)h/)?.[1] ?? 18;
+  if ($("ageH")) $("ageH").value = s.ageH ?? 4;
+  if ($("conflict")) $("conflict").value = String(Boolean(s.conflict));
 
   $("speed").value = s.velocityKmS ?? 7.5;
   $("heading").value = 35;
@@ -372,8 +375,12 @@ function runPcSweep() {
   for (const pc of samples) {
     const r = evaluateCDM({ ...base, pc });
     if (r.recommendation !== prev) {
+      const note =
+        r.overlap.hasOverlap && pc < 1e-4
+          ? " (held at Prep/Wait because ±σ still overlaps miss distance)"
+          : "";
       lines.push(
-        `<div class="flip-line">At <b>Pc = ${esc(r.pcInfo.scientific)}</b> (${esc(r.pcInfo.oddsText)}) <span class="flip-arrow">→</span> <b>${esc(r.recommendation)}</b></div>`
+        `<div class="flip-line">At <b>Pc = ${esc(r.pcInfo.scientific)}</b> (${esc(r.pcInfo.oddsText)}) <span class="flip-arrow">→</span> <b>${esc(r.recommendation)}</b>${note}</div>`
       );
       prev = r.recommendation;
     }
@@ -435,6 +442,7 @@ document.addEventListener("DOMContentLoaded", () => {
   for (const r of VALIDATION_RULES) {
     $(r.id)?.addEventListener("input", analyze);
   }
+  $("conflict")?.addEventListener("change", analyze);
 
   $("speed")?.addEventListener("input", () => {
     updateSliderLabels();

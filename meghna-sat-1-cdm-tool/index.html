@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -31,10 +31,10 @@
     <div class="nebula n2"></div>
     <div class="nebula n3"></div>
     <div class="stars"></div>
-    <span class="tw t1">âœ¦</span>
-    <span class="tw t2">âœ¦</span>
-    <span class="tw t3">âœ¦</span>
-    <span class="tw t4">âœ¦</span>
+    <span class="tw t1">✦</span>
+    <span class="tw t2">✦</span>
+    <span class="tw t3">✦</span>
+    <span class="tw t4">✦</span>
     <svg class="bg-planet" viewBox="0 0 120 120">
       <circle cx="60" cy="60" r="34" fill="#c4b5fd" />
       <ellipse
@@ -51,7 +51,7 @@
   </div>
 
   <div class="layout">
-    <!-- â”€â”€ Sidebar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+    <!-- ── Sidebar ─────────────────────────────────────────────────── -->
     <aside class="sidebar">
       <div class="side-brand">
         <div class="logo">
@@ -129,25 +129,25 @@
       </nav>
 
       <div class="side-badge" data-i18n-html="badge">
-        â— DEMO MODE
-        <small>Local prototype Â· no live feed Â· modular UI shell</small>
+        ● DEMO MODE
+        <small>Local prototype · no live feed · modular UI shell</small>
       </div>
     </aside>
 
-    <!-- â”€â”€ Main content â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+    <!-- ── Main content ────────────────────────────────────────── -->
     <main class="main">
       <!-- Overview -->
       <section class="view active" id="overview">
         <header class="topbar">
           <div>
             <h1 data-i18n="h1">Close-approach watch</h1>
-            <p data-i18n="topSub">Meghna-Sat 1 Â· CDM-2026-884 â€” one console to enter the alert, weigh the risk, and pick the next move.</p>
+            <p data-i18n="topSub">Meghna-Sat 1 · CDM-2026-884 — one console to enter the alert, weigh the risk, and pick the next move.</p>
           </div>
           <div class="top-actions">
             <span class="pill-alert">CDM-2026-884</span>
-            <button type="button" class="btn-ghost" id="btn-lang" title="Switch language / à¦­à¦¾à¦·à¦¾ à¦¬à¦¦à¦²à¦¾à¦¨">à¦¬à¦¾à¦‚à¦²à¦¾</button>
-            <a class="btn-primary" data-view="analyze" href="#analyze">âœ¨ <span data-i18n="topNew">New alert</span></a>
-            <button type="button" class="btn-ghost" id="btn-top-reset" title="Restore CDM-2026-884 defaults">â†º</button>
+            <button type="button" class="btn-ghost" id="btn-lang" title="Switch language / ভাষা বদলান">বাংলা</button>
+            <a class="btn-primary" data-view="analyze" href="#analyze">✨ <span data-i18n="topNew">New alert</span></a>
+            <button type="button" class="btn-ghost" id="btn-top-reset" title="Restore CDM-2026-884 defaults">↺</button>
           </div>
         </header>
 
@@ -162,10 +162,10 @@
                 <div><span class="mk" data-i18n="mkSat">Protected satellite</span><b id="ms-sat">Meghna-Sat 1 (LEO 540 km)</b></div>
                 <div><span class="mk" data-i18n="mkIntr">Intruder object</span><b id="ms-intruder">Dead rocket fragment SL-16 DEB (~0.4 m)</b></div>
                 <div><span class="mk" data-i18n="mkTca">Closest approach</span><b id="ms-tca">T+26 h to closest approach</b></div>
-                <div><span class="mk" data-i18n="mkStatus">Status</span><b data-i18n="msStatusTxt">Demo console â€” values in New Alert, verdict in Decision.</b></div>
+                <div><span class="mk" data-i18n="mkStatus">Status</span><b data-i18n="msStatusTxt">Demo console — values in New Alert, verdict in Decision.</b></div>
               </div>
               <div class="mission-btns">
-                <button type="button" class="btn-primary" data-view="analyze">âœ¨ <span data-i18n="msBtn1">Open New Alert</span></button>
+                <button type="button" class="btn-primary" data-view="analyze">✨ <span data-i18n="msBtn1">Open New Alert</span></button>
                 <button type="button" class="btn-ghost" data-view="lab" data-i18n="msBtn2">Starter Case</button>
               </div>
             </div>
@@ -244,14 +244,14 @@
       <!-- Analyze -->
       <section class="sec view" id="analyze">
         <div class="sec-head">
-          <h2 data-i18n="anHead">New alert â€” enter the CDM values</h2>
+          <h2 data-i18n="anHead">New alert — enter the CDM values</h2>
           <span class="sec-tag" data-i18n="anTag">CONSOLE</span>
         </div>
 
         <div class="presets">
-          <button type="button" class="chip active" data-scenario="common"><span data-i18n="chipCommon">CDM-2026-884 Â· official case</span></button>
-          <button type="button" class="chip" data-scenario="monitor"><span data-i18n="chipMonitor">Example â†’ Monitor Only</span></button>
-          <button type="button" class="chip" data-scenario="burn"><span data-i18n="chipBurn">Example â†’ Immediate Burn</span></button>
+          <button type="button" class="chip active" data-scenario="common"><span data-i18n="chipCommon">CDM-2026-884 · official case</span></button>
+          <button type="button" class="chip" data-scenario="monitor"><span data-i18n="chipMonitor">Example → Monitor Only</span></button>
+          <button type="button" class="chip" data-scenario="burn"><span data-i18n="chipBurn">Example → Immediate Burn</span></button>
         </div>
 
         <div class="fields-grid fields-3">
@@ -273,7 +273,7 @@
           <div class="field">
             <label for="tca"><span data-i18n="lbTca">Time to TCA</span> <span>hours</span></label>
             <input id="tca" type="number" min="0" step="0.5" />
-            <div class="field-help" data-i18n="helpTca">Hours until the two objects pass closest â€” the clock everything else is measured against.</div>
+            <div class="field-help" data-i18n="helpTca">Hours until the two objects pass closest — the clock everything else is measured against.</div>
           </div>
           <div class="field">
             <label for="miss"><span data-i18n="lbMiss">Predicted miss</span> <span>meters</span></label>
@@ -281,14 +281,14 @@
             <div class="field-help" data-i18n="helpMiss">Predicted gap at closest pass. Smaller = closer shave.</div>
           </div>
           <div class="field">
-            <label for="unc"><span data-i18n="lbUnc">Position uncertainty</span> <span>Â± m</span></label>
+            <label for="unc"><span data-i18n="lbUnc">Position uncertainty</span> <span>± m</span></label>
             <input id="unc" type="number" min="0" />
-            <div class="field-help" data-i18n="helpUnc">Error margin (Â±) around the prediction. If this bubble is wider than the miss distance, the paths may overlap.</div>
+            <div class="field-help" data-i18n="helpUnc">Error margin (±) around the prediction. If this bubble is wider than the miss distance, the paths may overlap.</div>
           </div>
           <div class="field">
             <label for="pc"><span data-i18n="lbPc">Collision probability Pc</span></label>
             <input id="pc" type="number" min="0" step="0.00001" />
-            <div class="field-help" data-i18n="helpPc">Estimated collision chance. 0.0001 = 1 in 10,000 â€” our caution line from the Starter Pack.</div>
+            <div class="field-help" data-i18n="helpPc">Estimated collision chance. 0.0001 = 1 in 10,000 — our caution line from the Starter Pack.</div>
           </div>
           <div class="field">
             <label for="fuel"><span data-i18n="lbFuel">Fuel remaining</span> <span>%</span></label>
@@ -298,7 +298,7 @@
           <div class="field">
             <label for="deadline"><span data-i18n="lbDeadline">Burn upload deadline</span> <span>hrs from now</span></label>
             <input id="deadline" type="number" min="0" step="0.5" />
-            <div class="field-help" data-i18n="helpDeadline">Last hour you can still upload a burn command. After this â€” too late.</div>
+            <div class="field-help" data-i18n="helpDeadline">Last hour you can still upload a burn command. After this — too late.</div>
           </div>
           <div class="field">
             <label for="radar"><span data-i18n="lbRadar">Next fresh radar</span> <span>hrs from now</span></label>
@@ -308,19 +308,32 @@
           <div class="field">
             <label for="mission"><span data-i18n="lbMission">Scheduled mission</span> <span>hrs from now</span></label>
             <input id="mission" type="number" min="0" step="0.5" />
-            <div class="field-help" data-i18n="helpMission">Coastal flood-mapping pass. A burn may disturb it â€” but safety always comes first.</div>
+            <div class="field-help" data-i18n="helpMission">Coastal flood-mapping pass. A burn may disturb it — but safety always comes first.</div>
+          </div>
+          <div class="field">
+            <label for="ageH"><span>CDM data age</span> <span>hours</span></label>
+            <input id="ageH" type="number" min="0" step="0.5" value="4" />
+            <div class="field-help">How old the current CDM tracking data is. Older data lowers confidence.</div>
+          </div>
+          <div class="field">
+            <label for="conflict"><span>Conflicting updates?</span> <span>CDM</span></label>
+            <select id="conflict">
+              <option value="false">No — consistent</option>
+              <option value="true">Yes — conflicting CDMs</option>
+            </select>
+            <div class="field-help">Flags whether recent CDMs disagree on the debris trajectory.</div>
           </div>
         </div>
 
         <div class="btns">
-          <button type="button" class="btn-primary" id="btn-analyze">â–¶ <span data-i18n="btnAnalyze">Analyze Alert</span></button>
-          <button type="button" class="btn-ghost" id="btn-reset" title="Restore CDM-2026-884 defaults">â†º</button>
+          <button type="button" class="btn-primary" id="btn-analyze">▶ <span data-i18n="btnAnalyze">Analyze Alert</span></button>
+          <button type="button" class="btn-ghost" id="btn-reset" title="Restore CDM-2026-884 defaults">↺</button>
         </div>
-        <p class="form-note" data-i18n="formNote">â†º restores the official CDM-2026-884 numbers from the Starter Pack. The verdict, clock and encounter picture redraw live as you type.</p>
+        <p class="form-note" data-i18n="formNote">↺ restores the official CDM-2026-884 numbers from the Starter Pack. The verdict, clock and encounter picture redraw live as you type.</p>
 
         <div class="mission-clock">
-          <h3 data-i18n="clockH">ðŸ• Mission clock â€” your night shift at a glance</h3>
-          <p class="clock-sub" data-i18n="clockSub">All times are hours from now (T+). Green = safe waiting window Â· amber = last 2 h before the deadline Â· red = too late to upload.</p>
+          <h3 data-i18n="clockH">🕐 Mission clock — your night shift at a glance</h3>
+          <p class="clock-sub" data-i18n="clockSub">All times are hours from now (T+). Green = safe waiting window · amber = last 2 h before the deadline · red = too late to upload.</p>
           <div class="clock-wrap">
             <div class="clock-track" id="clock-track"></div>
             <div id="clock-markers"></div>
@@ -342,37 +355,37 @@
         <div id="out-next-checks"></div>
 
         <div class="flip-panel">
-          <h3 data-i18n="flipH">ðŸ” Verdict Flip Finder â€” find the exact tipping points</h3>
+          <h3 data-i18n="flipH">🔍 Verdict Flip Finder — find the exact tipping points</h3>
           <p data-i18n-html="flipP">
             Press a button and watch: the input sweeps step-by-step through <b>our own decision logic</b>
-            (nothing is faked or pre-written â€” every step re-runs the real rules above). The moment the
+            (nothing is faked or pre-written — every step re-runs the real rules above). The moment the
             recommendation changes, that value is the flip point. Your original numbers are restored afterwards.
           </p>
           <div class="flip-btns">
-            <button type="button" class="chip" id="btn-flip-pc">ðŸ“ˆ <span data-i18n="flipBtnPc">Sweep Pc â€” Monitor â†’ Prep â†’ Burn</span></button>
-            <button type="button" class="chip" id="btn-flip-radar">â± <span data-i18n="flipBtnRadar">Sweep radar delay â€” Prep â†’ Burn</span></button>
+            <button type="button" class="chip" id="btn-flip-pc">📈 <span data-i18n="flipBtnPc">Sweep Pc — Monitor → Prep → Burn</span></button>
+            <button type="button" class="chip" id="btn-flip-radar">⏱ <span data-i18n="flipBtnRadar">Sweep radar delay — Prep → Burn</span></button>
           </div>
           <div class="flip-out" id="flip-out">
-            <div class="flip-line dim" data-i18n="flipDim">No sweep yet. Tip for judges: try this, then change any input and sweep again â€” the flip points move with your numbers.</div>
+            <div class="flip-line dim" data-i18n="flipDim">No sweep yet. Tip for judges: try this, then change any input and sweep again — the flip points move with your numbers.</div>
           </div>
         </div>
 
-        <h3 class="enc-head" data-i18n="encHead">Encounter in 3D â€” drag to orbit Â· scroll to zoom</h3>
+        <h3 class="enc-head" data-i18n="encHead">Encounter in 3D — drag to orbit · scroll to zoom</h3>
         <div class="enc-block">
           <p class="viz-note" data-i18n-html="vizNote">
-            Interactive 3D encounter view (drag to orbit Â· scroll to zoom): detailed Meghna-Sat 1
-            with solar panels, tumbling debris with fading approach trail, Â±1Ïƒ uncertainty sphere,
+            Interactive 3D encounter view (drag to orbit · scroll to zoom): detailed Meghna-Sat 1
+            with solar panels, tumbling debris with fading approach trail, ±1σ uncertainty sphere,
             and schematic avoidance burn path. Speed &amp; heading sliders are
-            <b>visualization only</b> â€” they do not change the decision. Geometry is illustrative, not an orbital simulation.
+            <b>visualization only</b> — they do not change the decision. Geometry is illustrative, not an orbital simulation.
           </p>
           <div id="scene-3d">
-            <div class="scene-fallback">Loading 3D encounter sceneâ€¦</div>
+            <div class="scene-fallback">Loading 3D encounter scene…</div>
           </div>
           <div class="legend-3d">
             <span data-i18n-html="leg1"><i class="dot dot-sat"></i> Meghna-Sat 1</span>
             <span data-i18n-html="leg2"><i class="dot dot-debris"></i> Debris + Approach Trail</span>
             <span data-i18n-html="leg3"><i class="dot dot-miss"></i> Yellow Line = Miss Distance</span>
-            <span data-i18n-html="leg4"><i class="dot dot-red"></i> Â±Ïƒ Sphere (Red = Overlaps Sat, Amber = Tight, Green = Clear)</span>
+            <span data-i18n-html="leg4"><i class="dot dot-red"></i> ±σ Sphere (Red = Overlaps Sat, Amber = Tight, Green = Clear)</span>
             <span data-i18n-html="leg5"><i class="dot dot-burn"></i> Cyan Dashed = Schematic Avoidance Path</span>
           </div>
           <div class="viz-controls">
@@ -381,7 +394,7 @@
               <input id="speed" type="range" min="5" max="10" step="0.1" value="7.5" />
             </div>
             <div>
-              <label for="heading">Debris heading <output id="heading-out">35Â°</output></label>
+              <label for="heading">Debris heading <output id="heading-out">35°</output></label>
               <input id="heading" type="range" min="0" max="180" step="1" value="35" />
             </div>
           </div>
@@ -392,10 +405,10 @@
       <section class="sec view" id="lab">
         <div class="sec-head">
           <h2 data-i18n="labHead">The required case (Starter Pack)</h2>
-          <span class="sec-tag" data-i18n="labTag">REQUIRED CASE Â· STARTER PACK</span>
+          <span class="sec-tag" data-i18n="labTag">REQUIRED CASE · STARTER PACK</span>
         </div>
         <p style="font-size:13px;color:#dcd3ff;line-height:1.6;margin:0 0 12px" data-i18n-html="labIntro">
-          Practice with the official sample case from the Secondary Starter Pack â€” <b>CDM-2026-884 Â· Meghna-Sat 1</b> vs dead rocket fragment SL-16 DEB, 26 hours to closest approach.
+          Practice with the official sample case from the Secondary Starter Pack — <b>CDM-2026-884 · Meghna-Sat 1</b> vs dead rocket fragment SL-16 DEB, 26 hours to closest approach.
         </p>
         <div class="tbl-scroll">
           <table>
@@ -408,8 +421,8 @@
             </thead>
             <tbody>
               <tr><td data-i18n="r1p">Miss distance</td><td><b>420 m</b></td><td data-i18n="r1m">Predicted gap at closest approach</td></tr>
-              <tr><td data-i18n="r2p">Position uncertainty</td><td><b>Â±650 m</b></td><td data-i18n="r2m">Margin of error around the estimate</td></tr>
-              <tr><td data-i18n="r3p">Collision probability</td><td><b>8.5 Ã— 10â»â´</b></td><td data-i18n="r3m">About 1 in 1,176</td></tr>
+              <tr><td data-i18n="r2p">Position uncertainty</td><td><b>±650 m</b></td><td data-i18n="r2m">Margin of error around the estimate</td></tr>
+              <tr><td data-i18n="r3p">Collision probability</td><td><b>8.5 × 10⁻⁴</b></td><td data-i18n="r3m">About 1 in 1,176</td></tr>
               <tr><td data-i18n="r4p">Next radar update</td><td><b>5 hours</b></td><td data-i18n="r4m">Expected new observation</td></tr>
               <tr><td data-i18n="r5p">Review deadline</td><td><b>14 hours</b></td><td data-i18n="r5m">Time remaining until stated deadline</td></tr>
               <tr><td data-i18n="r6p">Fuel remaining</td><td><b>18%</b></td><td data-i18n="r6m">Available mission fuel</td></tr>
@@ -432,12 +445,12 @@
         </div>
         <div id="out-notes"></div>
         <p style="font-size:12.5px;color:#b8a8e8;line-height:1.7;margin:14px 0 0" data-i18n="aboutP">
-          Meghna-Sat 1 Â· CDM Decision-Support Tool â€” a decision-support demonstration for close-approach alerts. No live satellite catalog, TLE/OMM feed, SGP4 propagation, radar integration, backend storage, or maneuver-command capability is connected. Do not use this demo for real spacecraft operations.
+          Meghna-Sat 1 · CDM Decision-Support Tool — a decision-support demonstration for close-approach alerts. No live satellite catalog, TLE/OMM feed, SGP4 propagation, radar integration, backend storage, or maneuver-command capability is connected. Do not use this demo for real spacecraft operations.
         </p>
       </section>
 
       <p class="footer-note" data-i18n="footer">
-        Built for Track A Â· 3rd BSCF National Astronomy Camp-26 (Secondary) Â· Public repo required Â· AI/Tool disclosure included in README.md
+        Built for Track A · 3rd BSCF National Astronomy Camp-26 (Secondary) · Public repo required · AI/Tool disclosure included in README.md
       </p>
     </main>
   </div>
