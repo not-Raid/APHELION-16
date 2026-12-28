@@ -1,3 +1,4 @@
+/* ===== js/app.js (inlined) ===== */
 // ═══════════════════════════════════════════════════════════════════
 //  app.js — SCREEN CODE (reads the form, renders cards, draws visual)
 //  ───────────────────────────────────────────────────────────────────
@@ -42,7 +43,7 @@
   }
 
   // ── Scenario presets → fill the form → analyze ─────────────────────
-  function loadScenario(name) {
+  function loadScenario(name, opts) {
     const s = SCEN[name] || SCEN.common;
     for (const id of OFFICIAL_FIELDS) $(id).value = s[id];
     $("speed").value = s.speed;
@@ -52,6 +53,7 @@
       chip.classList.toggle("active", chip.dataset.scenario === name);
     });
     analyze();
+    if (!opts || !opts.stay) showView("risk");
   }
 
   // ── Slider labels (visual-only controls) ───────────────────────────
@@ -61,7 +63,9 @@
   }
 
   // ── analyze() — validate → decide (logic.js) → render cards ────────
-  function analyze() {
+  function analyze(opts) {
+    updateClock();
+    updateMissionPanel();
     // STEP A · validate first — never decide on impossible numbers
     const errors = L.validate(rawValues());
     if (errors.length) {
@@ -76,7 +80,7 @@
           </ul>
         </div>`;
       const fixMsg = `<div class="empty">Fix the inputs in card 01 to update this section.</div>`;
-      ["out-stats", "out-logic", "out-checks", "out-notes"].forEach(id => {
+      ["out-stats", "out-logic", "out-next-checks", "out-notes"].forEach(id => {
         $(id).innerHTML = fixMsg;
       });
       return;   // stop: nothing else runs until inputs are fixed
@@ -89,7 +93,7 @@
     const sat = esc($("sat").value);
     const intruder = esc($("intruder").value);
 
-    // ── Supporting notes (card 06) ───────────────────────────────────
+    // ── Supporting notes (card 05) ───────────────────────────────────
     const fuelNote = r.fuelOk
       ? "Fuel at " + v.fuel + "% — an avoidance burn is feasible but each burn cuts ~2 months of mission life."
       : "Fuel at " + v.fuel + "% — below " + L.FUEL_MIN + "%; a burn is very costly. Justify carefully before committing.";
@@ -99,61 +103,100 @@
         " h TCA window — expect the pass to be affected if a burn is ordered."
       : "Scheduled mission task occurs after TCA; no direct conflict in this scenario.";
 
-    // ── Next checks (card 05) ────────────────────────────────────────
-    const nextChecks = [];
-    if (r.radarBeforeDeadline && r.level !== "red") {
-      nextChecks.push("Receive the fresh radar update at <b>T+" + v.radar + " h</b> and re-enter the new miss distance, uncertainty and Pc.");
-      nextChecks.push("If uncertainty still overlaps the miss distance and Pc stays ≥ " + L.fmtSci(L.PC_THRESHOLD) +
-                      ", switch to <b>Immediate Avoidance Burn</b> before T+" + v.deadline + " h.");
-      nextChecks.push("Upload the burn command no later than <b>" + v.deadline + " h from now</b> (12 h before TCA).");
+    // ── Plain-language "What to do" guide (inside card 03) ───────────
+    let guideTldr, guideSteps;
+    if (r.level === "green") {
+      guideTldr = tr("No dodge needed — keep watching and save your fuel.", "এড়ানোর দরকার নেই — পর্যবেক্ষণ চালিয়ে যান, জ্বালানি বাঁচান।");
+      guideSteps = [
+        tr("<b>Leave the thrusters off.</b> The collision chance is below the <b>1-in-10,000</b> safety line, so spending fuel (~2 months of mission life) is not needed.",
+           "<b>থ্রাস্টার বন্ধ রাখুন।</b> সংঘর্ষের সম্ভাবনা <b>1-in-10,000</b> নিরাপত্তা রেখার নিচে, তাই জ্বালানি খরচ (প্রায় 2 মাস মিশন আয়ু) দরকার নেই।"),
+        tr("<b>Keep tracking the debris.</b> Check the next radar update at <b>T+" + v.radar + " h</b> to make sure the path stays clear" +
+          (r.overlap ? " (the uncertainty bubble still overlaps, but the estimated chance is low)." : "."),
+          "<b>ধ্বংসাবশেষ ট্র্যাক করা চালিয়ে যান।</b> পথ পরিষ্কার আছে কি না নিশ্চিত হতে <b>T+" + v.radar + " h</b>-এ পরবর্তী রাডার আপডেট দেখুন" +
+          (r.overlap ? " (অনিশ্চয়তার বুদবুদ এখনো ওভারল্যাপ করে, কিন্তু আনুমানিক সম্ভাবনা কম)।" : "।")),
+        tr("<b>Continue the normal mission.</b> Only re-run this check if a newer alert raises the collision probability.",
+           "<b>স্বাভাবিক মিশন চালিয়ে যান।</b> শুধু নতুন অ্যালার্টে সংঘর্ষ সম্ভাবনা বাড়লেই এই চেক আবার চালান।"),
+        tr("<b>Write down the decision.</b> Save these numbers and the time in the shift handover for the next operator.",
+           "<b>সিদ্ধান্ত লিখে রাখুন।</b> এই সংখ্যা আর সময় শিফট হ্যান্ডওভারে পরবর্তী অপারেটরের জন্য সংরক্ষণ করুন।")
+      ];
+    } else if (r.level === "amber") {
+      guideTldr = tr("Don't fire the thrusters yet — get ready, wait for better radar, then decide.", "এখনই থ্রাস্টার চালাবেন না — প্রস্তুত হোন, ভালো রাডারের জন্য অপেক্ষা করুন, তারপর সিদ্ধান্ত নিন।");
+      guideSteps = [
+        tr("<b>Hold the burn for now.</b> Wait for the fresh radar scan arriving in <b>T+" + v.radar + " h</b> — newer data usually shrinks the ±" + v.unc + " m uncertainty bubble.",
+           "<b>আপাতত বার্ন আটকে রাখুন।</b> <b>T+" + v.radar + " h</b>-এ আসা তাজা রাডার স্ক্যানের জন্য অপেক্ষা করুন — নতুন ডেটা সাধারণত ±" + v.unc + " m অনিশ্চয়তার বুদবুদ ছোট করে।"),
+        tr("<b>Get the burn plan ready early.</b> Stage the maneuver now so your team can move fast if the risk does not drop.",
+           "<b>বার্ন পরিকল্পনা আগেভাগে তৈরি রাখুন।</b> ম্যানুভার এখনই সাজিয়ে রাখুন যাতে ঝুঁকি না কমলে দ্রুত সিদ্ধান্ত নেওয়া যায়।"),
+        tr("<b>Re-run this tool after the radar arrives.</b> Enter the updated numbers before the <b>T+" + v.deadline + " h</b> upload deadline (you have <b>" + r.radarMargin.toFixed(1) + " h</b> of spare time).",
+           "<b>রাডার এলেই এই টুল আবার চালান।</b> <b>T+" + v.deadline + " h</b> আপলোড ডেডলাইনের আগে আপডেট সংখ্যা বসান (আপনার হাতে <b>" + r.radarMargin.toFixed(1) + " h</b> বাড়তি সময় আছে)।"),
+        tr("<b>Burn only if risk stays high.</b> If collision probability stays ≥ <b>1 in 10,000</b>" +
+          (r.overlap ? " and paths still overlap" : "") + ", switch to <b>Immediate Avoidance Burn</b>.",
+          "<b>শুধু ঝুঁকি বেশি থাকলেই বার্ন করুন।</b> সংঘর্ষ সম্ভাবনা <b>1 in 10,000</b>-এর উপরে থাকলে" +
+          (r.overlap ? " এবং পথ এখনো ওভারল্যাপ করলে" : "") + ", <b>Immediate Avoidance Burn</b>-এ বদলে যান।")
+      ];
     } else {
-      nextChecks.push("Stage the avoidance burn immediately — upload window closes in <b>" + v.deadline + " h</b>.");
-      nextChecks.push("Confirm thruster health and fuel margin before committing the burn (ΔV cost ~2 months mission life).");
+      guideTldr = r.extremePc
+        ? tr("Burn now — the collision risk is far too high to wait.", "এখনই বার্ন করুন — সংঘর্ষের ঝুঁকি অপেক্ষা করার জন্য অনেক বেশি।")
+        : tr("Burn now — there isn't enough time to safely wait for new radar.", "এখনই বার্ন করুন — নতুন রাডারের জন্য নিরাপদে অপেক্ষা করার সময় নেই।");
+      guideSteps = [
+        tr("<b>Start the avoidance burn plan right away.</b> Do not wait for the next radar pass; the upload window closes in <b>T+" + v.deadline + " h</b>.",
+           "<b>এভয়েড্যান্স বার্ন পরিকল্পনা এখনই শুরু করুন।</b> পরবর্তী রাডার পাসের অপেক্ষা করবেন না; আপলোড জানালা <b>T+" + v.deadline + " h</b>-এ বন্ধ হয়ে যাবে।"),
+        tr("<b>Confirm satellite health and fuel.</b> Check thrusters and fuel (<b>" + v.fuel + "%</b> left; one burn costs ~2 months of mission life) with the flight-dynamics supervisor.",
+           "<b>স্যাটেলাইটের অবস্থা ও জ্বালানি নিশ্চিত করুন।</b> ফ্লাইট-ডাইনামিক্স সুপারভাইজারের সাথে থ্রাস্টার ও জ্বালানি (<b>" + v.fuel + "%</b> বাকি; একটি বার্নে ~2 মাস মিশন আয়ু কমে) যাচাই করুন।"),
+        tr("<b>Upload the burn command on time.</b> Send the maneuver before <b>T+" + v.deadline + " h</b> so the satellite moves safely out of the debris path.",
+           "<b>সময়মতো বার্ন কমান্ড আপলোড করুন।</b> স্যাটেলাইট ধ্বংসাবশেষের পথ থেকে নিরাপদে সরে যেতে <b>T+" + v.deadline + " h</b>-এর আগে ম্যানুভার পাঠান।"),
+        tr("<b>Warn the mission team &amp; log it.</b> Let them know the <b>T+" + v.mission + " h</b> mission pass may be affected, and record the action for the next shift.",
+           "<b>মিশন দলকে জানান ও লগ করুন।</b> জানান <b>T+" + v.mission + " h</b> মিশন পাস প্রভাবিত হতে পারে, আর পরবর্তী শিফটের জন্য কাজটি রেকর্ড করুন।")
+      ];
     }
-    nextChecks.push("Log the decision, inputs and timestamp in the shift handover for the next operator.");
-    if (r.fuelOk) nextChecks.push("Notify the mission-planning desk that the " + v.mission + " h flood-mapping pass may need re-scheduling.");
 
-    // ── Card 02 · the verdict ────────────────────────────────────────
+    // ── Card 03 · the verdict ────────────────────────────────────────
     $("out-verdict").innerHTML = `
       <div class="verdict ${r.level}">
         <span class="tag">${r.level === "green" ? "● LOW RISK" : r.level === "amber" ? "● ELEVATED RISK" : "● HIGH RISK"}</span>
         <h3>${r.title}</h3>
         <p>${r.why}</p>
+        <div class="verdict-guide">
+          <div class="guide-label">${tr("What to do right now — in plain words", "এখনই কী করবেন — সহজ ভাষায়")}</div>
+          <div class="guide-tldr">${guideTldr}</div>
+          <ol class="guide-steps">
+            ${guideSteps.map((s, i) => `<li><span class="gnum">${i + 1}</span><span>${s}</span></li>`).join("")}
+          </ol>
+        </div>
       </div>`;
 
-    // ── Card 03 · the numbers ────────────────────────────────────────
+    // ── Card 02 · the numbers ────────────────────────────────────────
     const pcClass = r.pcAbove ? "bad" : "ok";
     const uncClass = r.overlap ? "bad" : "ok";
     const radarClass = r.radarBeforeDeadline && !r.timeCritical ? "ok" : "bad";
     $("out-stats").innerHTML = `
       <div class="stats">
         <div class="stat">
-          <div class="k">Collision probability</div>
+          <div class="k">${tr("Collision probability", "সংঘর্ষ সম্ভাবনা")}</div>
           <div class="v ${pcClass}">${L.fmtSci(v.pc)}</div>
-          <div class="s">${L.ratio(v.pc)} · threshold ${L.fmtSci(L.PC_THRESHOLD)}</div>
+          <div class="s">${L.ratio(v.pc)} · ${tr("threshold", "থ্রেশহোল্ড")} ${L.fmtSci(L.PC_THRESHOLD)}</div>
         </div>
         <div class="stat">
-          <div class="k">Uncertainty vs miss</div>
+          <div class="k">${tr("Uncertainty vs miss", "দূরত্ব বনাম অনিশ্চয়তা")}</div>
           <div class="v ${uncClass}">${r.overlap ? "OVERLAP" : "CLEAR"}</div>
-          <div class="s">miss ${v.miss} m vs ±${v.unc} m</div>
+          <div class="s">${tr("miss", "দূরত্ব")} ${v.miss} m vs ±${v.unc} m</div>
         </div>
         <div class="stat">
-          <div class="k">Time to TCA</div>
+          <div class="k">${tr("Time to TCA", "TCA পর্যন্ত")}</div>
           <div class="v">${v.tca} h</div>
-          <div class="s">burn deadline in ${v.deadline} h</div>
+          <div class="s">${tr("burn deadline in", "বার্ন ডেডলাইন")} ${v.deadline} h</div>
         </div>
         <div class="stat">
-          <div class="k">Fresh radar window</div>
+          <div class="k">${tr("Fresh radar window", "তাজা রাডার জানালা")}</div>
           <div class="v ${radarClass}">${v.radar} h</div>
-          <div class="s">${r.radarMargin >= 0 ? r.radarMargin.toFixed(1) + " h spare before deadline" : "radar arrives AFTER deadline"}</div>
+          <div class="s">${r.radarMargin >= 0 ? r.radarMargin.toFixed(1) + tr(" h spare before deadline", " h ডেডলাইনের আগে বাকি") : tr("radar arrives AFTER deadline", "রাডার ডেডলাইনের পরে আসে")}</div>
         </div>
         <div class="stat">
-          <div class="k">Fuel remaining</div>
+          <div class="k">${tr("Fuel remaining", "অবশিষ্ট জ্বালানি")}</div>
           <div class="v ${r.fuelOk ? "ok" : "warn"}">${v.fuel}%</div>
-          <div class="s">burn ≈ −2 months life</div>
+          <div class="s">${tr("burn ≈ −2 months life", "বার্নে ≈ −2 মাস আয়ু কমে")}</div>
         </div>
         <div class="stat">
-          <div class="k">Risk level</div>
+          <div class="k">${tr("Risk level", "ঝুঁকির মাত্রা")}</div>
           <div class="v ${r.level === "green" ? "ok" : r.level === "amber" ? "warn" : "bad"}">${r.level.toUpperCase()}</div>
           <div class="s">${sat.split("(")[0].trim()}</div>
         </div>
@@ -162,27 +205,27 @@
     // ── Card 04 · how the decision was made (+ flow strip) ───────────
     $("out-logic").innerHTML = `
       <div class="logic">
-        <h4>Decision trace · Input → Logic → Recommendation</h4>
+        <h4>${tr("Decision trace · Input → Logic → Recommendation", "সিদ্ধান্তের ট্রেস · ইনপুট → লজিক → সুপারিশ")}</h4>
         <div class="step"><div class="num">1</div><div class="txt">
-          <b>Input:</b> ${cdm} on ${sat}. Intruder ${intruder}. Miss distance <b>${v.miss} m</b>, uncertainty
+          <b>${tr("Input:", "ইনপুট:")}</b> ${cdm} on ${sat}. Intruder ${intruder}. Miss distance <b>${v.miss} m</b>, uncertainty
           <b>±${v.unc} m</b>, Pc <b>${L.fmtSci(v.pc)}</b>, fuel <b>${v.fuel}%</b>, TCA in <b>${v.tca} h</b>,
           next radar in <b>${v.radar} h</b>, burn upload deadline in <b>${v.deadline} h</b>.
         </div></div>
         <div class="step"><div class="num">2</div><div class="txt">
-          <b>Overlap test:</b> ${v.miss} m &lt; ±${v.unc} m → the predicted paths <b>${r.overlap ? "overlap" : "do not overlap"}</b>
+          <b>${tr("Overlap test:", "ওভারল্যাপ পরীক্ষা:")}</b> ${v.miss} m &lt; ±${v.unc} m → the predicted paths <b>${r.overlap ? "overlap" : "do not overlap"}</b>
           (uncertainty ${r.overlap ? "is wider than" : "fits inside"} the miss distance).
           Screening overlap alone does not give a collision chance — Pc is tested next.
         </div></div>
         <div class="step"><div class="num">3</div><div class="txt">
-          <b>Threshold test:</b> Pc ${L.fmtSci(v.pc)} ${r.pcAbove ? "≥" : "&lt;"} 1 in 10,000 → maneuver planning
+          <b>${tr("Threshold test:", "থ্রেশহোল্ড পরীক্ষা:")}</b> Pc ${L.fmtSci(v.pc)} ${r.pcAbove ? "≥" : "&lt;"} 1 in 10,000 → maneuver planning
           ${r.pcAbove ? "<b>required</b>" : "<b>not required</b>"}${r.extremePc ? " — and Pc is <b>EXTREME</b> (≥ 1 in 100): escalate straight to burn" : ""}.
         </div></div>
         <div class="step"><div class="num">4</div><div class="txt">
-          <b>Timing test:</b> fresh radar at T+${v.radar} h vs upload deadline T+${v.deadline} h →
+          <b>${tr("Timing test:", "টাইমিং পরীক্ষা:")}</b> fresh radar at T+${v.radar} h vs upload deadline T+${v.deadline} h →
           radar margin <b>${r.radarMargin.toFixed(1)} h</b>${r.radarMargin < 0 ? " (radar too late)" : r.timeCritical ? " (critical pressure)" : r.radarMargin < L.RADAR_MARGIN_MIN ? " (thin margin)" : " (adequate)"}.
         </div></div>
         <div class="step"><div class="num">5</div><div class="txt">
-          <b>Recommendation:</b> <b>${r.title}</b>. ${fuelNote}
+          <b>${tr("Recommendation:", "সুপারিশ:")}</b> <b>${r.title}</b>. ${fuelNote}
         </div></div>
       </div>
 
@@ -196,15 +239,38 @@
         <span class="node out-red">Immediate Burn</span>
       </div>`;
 
-    // ── Card 05 · the operator's to-do list ──────────────────────────
-    $("out-checks").innerHTML = `
-      <ul class="checks">
-        ${nextChecks.map(c => `<li>${c}</li>`).join("")}
-      </ul>`;
+    // ── Next checks (Part A chain: ... → Recommendation → Next Checks) ──
+    let nextChecks;
+    if (r.level === "green") {
+      nextChecks = [
+        tr("Re-check Pc at the next radar pass (T+" + v.radar + " h) — escalate if it rises to ≥ 1 in 10,000.", "পরবর্তী রাডার পাসে (T+" + v.radar + " h) Pc আবার দেখুন — 10,000-এ 1 বা তার বেশি হলে এসক্যালেট করুন।"),
+        tr("Confirm the miss distance still sits outside the ±" + v.unc + " m uncertainty bubble with fresh data.", "তাজা ডেটা দিয়ে নিশ্চিত করুন মিস দূরত্ব এখনো ±" + v.unc + " m অনিশ্চয়তা বুদবুদের বাইরে আছে।"),
+        tr("Log the decision, numbers and time in the shift handover.", "সিদ্ধান্ত, সংখ্যা আর সময় শিফট হ্যান্ডওভারে লগ করুন।"),
+      ];
+    } else if (r.level === "amber") {
+      nextChecks = [
+        tr("Stage the burn plan now; confirm the upload window closes at T+" + v.deadline + " h.", "বার্ন পরিকল্পনা এখন সাজান; নিশ্চিত করুন আপলোড জানালা T+" + v.deadline + " h-এ বন্ধ হবে।"),
+        tr("Re-run this tool with the fresh radar numbers at T+" + v.radar + " h.", "T+" + v.radar + " h-এ তাজা রাডার সংখ্যা দিয়ে এই টুল আবার চালান।"),
+        tr("If Pc stays ≥ 1 in 10,000 after radar, switch to Immediate Avoidance Burn before the deadline.", "রাডারের পরেও Pc ≥ 1 in 10,000 থাকলে ডেডলাইনের আগে Immediate Avoidance Burn-এ বদলে যান।"),
+        tr("Confirm satellite health and fuel status (" + v.fuel + "%) with the flight-dynamics supervisor.", "ফ্লাইট-ডাইনামিক্স সুপারভাইজারের সাথে স্যাটেলাইটের অবস্থা ও জ্বালানি (" + v.fuel + "%) নিশ্চিত করুন।"),
+      ];
+    } else {
+      nextChecks = [
+        tr("Start the burn plan immediately — the upload window closes at T+" + v.deadline + " h.", "বার্ন পরিকল্পনা এখনই শুরু করুন — আপলোড জানালা T+" + v.deadline + " h-এ বন্ধ হবে।"),
+        tr("Confirm thruster health and fuel status (" + v.fuel + "%) with the flight-dynamics supervisor now.", "ফ্লাইট-ডাইনামিক্স সুপারভাইজারের সাথে এখনই থ্রাস্টারের অবস্থা ও জ্বালানি (" + v.fuel + "%) নিশ্চিত করুন।"),
+        tr("Warn the mission team that the T+" + v.mission + " h mission pass may be affected.", "মিশন দলকে জানান T+" + v.mission + " h মিশন পাস প্রভাবিত হতে পারে।"),
+        tr("Log the burn order and time for the next shift.", "পরবর্তী শিফটের জন্য বার্নের নির্দেশ ও সময় লগ করুন।"),
+      ];
+    }
+    $("out-next-checks").innerHTML = `
+      <div class="logic" style="margin-top:16px">
+        <h4>${tr("Next checks — after this recommendation", "পরবর্তী চেক — এই সুপারিশের পরে")}</h4>
+        <ul class="checks">${nextChecks.map(s => `<li>${s}</li>`).join("")}</ul>
+      </div>`;
 
-    // ── Card 06 · scenario notes + stated assumptions ────────────────
+    // ── Card 05 · scenario notes + stated assumptions ────────────────
     $("out-notes").innerHTML = `
-      <div class="section-label">Scenario notes</div>
+      <div class="section-label">${tr("Scenario notes", "পরিস্থিতির নোট")}</div>
       <div class="limits">
         <b>Fuel:</b> ${fuelNote}<br/>
         <b>Mission task:</b> ${missionNote}<br/>
@@ -213,7 +279,7 @@
         allow a Monitor-Only decision instead of a costly burn.
       </div>
 
-      <div class="section-label">Stated assumptions &amp; limits</div>
+      <div class="section-label">${tr("Stated assumptions &amp; limits", "ঘোষিত অনুমান ও সীমাবদ্ধতা")}</div>
       <div class="limits">
         • Assumes Pc and ±${v.unc} m uncertainty from the CDM are current and Gaussian-distributed around the predicted trajectory.<br/>
         • Overlap is only geometric screening (miss inside the uncertainty region). It does not by itself give a collision chance — Pc estimates that, using encounter geometry and object sizes this simplified model does not compute; real assessments use full covariance data.<br/>
@@ -227,8 +293,299 @@
         escalate to Immediate Avoidance Burn before the upload deadline.
       </div>`;
 
-    // Scroll the recommendation into view
-    $("out-verdict").scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+
+    // Scroll the recommendation into view (suppressed during Flip Finder sweeps)
+    if (!opts || opts.scroll !== false) {
+      const ov = $("out-verdict");
+      if (ov && ov.offsetParent !== null) ov.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }
+
+  // ── Language toggle (English / বাংলা) ─────────────────────────────
+  // Official verdict strings (MONITOR ONLY / PREP & WAIT... / IMMEDIATE
+  // BURN) and the detailed trace/notes body stay in English by design —
+  // they are the submission language. All UI chrome switches language.
+  let LANG = "en";
+  const BN = {
+    brandSub: "সিডিএম ওয়াচ",
+    navMission: "মিশন", navAnalyze: "নতুন অ্যালার্ট", navDecision: "সিদ্ধান্ত",
+    navLab: "স্টার্টার কেস", navNotes: "অনুমান ও সীমাবদ্ধতা",
+    badge: "● ডেমো মোড<small>লোকাল প্রোটোটাইপ · লাইভ ফিড নেই · একটি ফাইলেই অফলাইন চলে</small>",
+    h1: "ক্লোজ-অ্যাপ্রোচ ওয়াচ",
+    topSub: "Meghna-Sat 1 · CDM-2026-884 — অ্যালার্ট বসানো, ঝুঁকি মাপা, আর পরবর্তী পদক্ষেপ বেছে নেওয়ার এক কনসোল।",
+    topNew: "নতুন অ্যালার্ট",
+    msHead: "আজকের অ্যালার্ট",
+    mkSat: "সুরক্ষিত স্যাটেলাইট", mkIntr: "অনুপ্রবেশকারী বস্তু", mkTca: "সবচেয়ে কাছের পন্থা", mkStatus: "অবস্থা",
+    msStatusTxt: "ডেমো কনসোল — মান নতুন অ্যালার্টে, রায় সিদ্ধান্ত পেজে।",
+    step1: '<span class="n">1</span> <b>নতুন অ্যালার্ট</b><br>CDM মান বসান (বা অফিসিয়াল কেস লোড করুন)।',
+    step2: '<span class="n">2</span> <b>সিদ্ধান্ত</b><br>রায় পড়ুন, লজিকের ট্রেস দেখুন, 3D এনকাউন্টার ঘোরান।',
+    step3: '<span class="n">3</span> <b>স্টার্টার কেস</b><br>প্রয়োজনীয় CDM-2026-884 নম্বর দিয়ে অনুশীলন করুন।',
+    msBtn1: "নতুন অ্যালার্ট খুলুন", msBtn2: "স্টার্টার কেস",
+    anHead: "নতুন অ্যালার্ট — CDM মান বসান", anTag: "কনসোল",
+    chipCommon: "CDM-2026-884 · অফিসিয়াল কেস",
+    chipMonitor: "উদাহরণ → শুধু পর্যবেক্ষণ",
+    chipBurn: "উদাহরণ → তাৎক্ষণিক বার্ন",
+    lbCdm: "অ্যালার্ট আইডি", lbSat: "সুরক্ষিত স্যাটেলাইট", lbIntr: "অনুপ্রবেশকারী বস্তু",
+    lbTca: "TCA পর্যন্ত সময়", lbMiss: "পূর্বাভাস দূরত্ব", lbUnc: "অবস্থান অনিশ্চয়তা",
+    lbPc: "সংঘর্ষ সম্ভাবনা Pc", lbFuel: "অবশিষ্ট জ্বালানি", lbDeadline: "বার্ন আপলোড ডেডলাইন",
+    lbRadar: "পরবর্তী তাজা রাডার", lbMission: "নির্ধারিত মিশন",
+    helpTca: "দুটি বস্তু সবচেয়ে কাছাকাছি পৌঁছাতে বাকি ঘণ্টা — বাকি সবকিছু যার সাথে মাপা হয়।",
+    helpMiss: "সবচেয়ে কাছের পন্থায় পূর্বাভাস ফাঁক। ছোট মানে কাছের পাস।",
+    helpUnc: "পূর্বাভাসের চারপাশে ত্রুটির পরিমাণ (±)। এই বুদবুদ মিস দূরত্বের চেয়ে বড় হলে পথগুলো ওভারল্যাপ করতে পারে।",
+    helpPc: "আনুমানিক সংঘর্ষের সম্ভাবনা। 0.0001 = 10,000-এ 1 — স্টার্টার প্যাকের আমাদের সতর্কতা রেখা।",
+    helpFuel: "একটি এভয়েড্যান্স বার্নে প্রায় 2 মাস মিশন আয়ু কমে (স্টার্টার প্যাকের পরিস্থিতি মান)।",
+    helpDeadline: "বার্ন কমান্ড আপলোড করার শেষ ঘণ্টা। এর পরে — খুব দেরি।",
+    helpRadar: "তাজা ট্র্যাকিং ডেটা কখন আসবে। নতুন ডেটা সাধারণত অনিশ্চয়তার বুদবুদ ছোট করে।",
+    helpMission: "উপকূলীয় বন্যা-ম্যাপিং পাস। বার্নে তা ব্যাহত হতে পারে — কিন্তু নিরাপত্তাই আগে।",
+    btnAnalyze: "অ্যালার্ট বিশ্লেষণ করুন",
+    formNote: "↺ স্টার্টার প্যাকের অফিসিয়াল CDM-2026-884 মান ফিরিয়ে আনে। টাইপ করলেই রায়, ঘড়ি আর এনকাউন্টার ছবি লাইভ আপডেট হয়।",
+    clockH: "🕐 মিশন ঘড়ি — এক নজরে আপনার নাইট শিফট",
+    clockSub: "সব সময় এখন থেকে ঘণ্টায় (T+)। সবুজ = নিরাপদ অপেক্ষার জানালা · অ্যাম্বার = ডেডলাইনের শেষ 2 ঘণ্টা · লাল = আপলোড করা খুব দেরি।",
+    decHead: "সিদ্ধান্ত", decTag: "রায় + ট্রেস + 3D",
+    flipH: "🔍 রায় ফ্লিপ ফাইন্ডার — ঠিক টিপিং পয়েন্ট খুঁজুন",
+    flipP: "একটি বোতাম চাপুন আর দেখুন: ইনপুট ধাপে ধাপে <b>আমাদের নিজের সিদ্ধান্ত লজিকের</b> মধ্য দিয়ে সুইপ হয় (কিছুই সাজানো নয় — প্রতিটি ধাপ আসল নিয়ম আবার চালায়)। রায় বদলানো মুহূর্তটাই ফ্লিপ পয়েন্ট। পরে আপনার আসল নম্বর ফিরিয়ে আনা হয়।",
+    flipBtnPc: "Pc সুইপ — মনিটর → প্রস্তুতি → বার্ন",
+    flipBtnRadar: "রাডার বিলম্ব সুইপ — প্রস্তুতি → বার্ন",
+    flipDim: "এখনো সুইপ হয়নি। বিচারকদের টিপ: এটি চেষ্টা করুন, তারপর যেকোনো ইনপুট বদলে আবার সুইপ করুন — ফ্লিপ পয়েন্ট আপনার সংখ্যার সাথে বদলাবে।",
+    encHead: "3D-তে এনকাউন্টার — ঘোরাতে টানুন · জুম করতে স্ক্রল করুন",
+    vizNote: "ইন্টারঅ্যাক্টিভ 3D এনকাউন্টার ভিউ (ঘোরাতে টানুন · জুম করতে স্ক্রল করুন): সোলার প্যানেলসহ বিস্তারিত Meghna-Sat 1, ট্রেইলসহ ঘূর্ণায়মান ধ্বংসাবশেষ টুকরো, ±1σ অনিশ্চয়তা গোলক, এবং স্কিম্যাটিক এভয়েড্যান্স বার্ন পথ। গতি ও হেডিং স্লাইডার <b>শুধু ভিজ্যুয়াল</b> — সিদ্ধান্ত বদলায় না। জ্যামিতি ব্যাখ্যামূলক, অরবিটাল সিমুলেশন নয়।",
+    leg1: '<i class="dot dot-sat"></i> Meghna-Sat 1',
+    leg2: '<i class="dot dot-debris"></i> ধ্বংসাবশেষ + অ্যাপ্রোচ ট্রেইল',
+    leg3: '<i class="dot dot-miss"></i> হলুদ রেখা = মিস দূরত্ব',
+    leg4: '<i class="dot dot-red"></i> ±σ গোলক (লাল = স্যাটেলাইটের সাথে ওভারল্যাপ, অ্যাম্বার = আঁটসাঁট, সবুজ = পরিষ্কার)',
+    leg5: '<i class="dot dot-burn"></i> সায়ান ড্যাশ = স্কিম্যাটিক এভয়েড্যান্স পথ',
+    labHead: "প্রয়োজনীয় কেস (স্টার্টার প্যাক)", labTag: "আবশ্যক কেস · স্টার্টার প্যাক",
+    labIntro: "সেকেন্ডারি স্টার্টার প্যাকের অফিসিয়াল নমুনা কেস দিয়ে অনুশীলন করুন — <b>CDM-2026-884 · Meghna-Sat 1</b> বনাম মৃত রকেট টুকরো SL-16 DEB, সবচেয়ে কাছের পন্থার 26 ঘণ্টা আগে।",
+    th1: "প্যারামিটার", th2: "নমুনা মান", th3: "সহজ অর্থ",
+    r1p: "মিস দূরত্ব", r1m: "সবচেয়ে কাছের পন্থায় পূর্বাভাস ফাঁক",
+    r2p: "অবস্থান অনিশ্চয়তা", r2m: "অনুমানের চারপাশে ত্রুটির পরিমাণ",
+    r3p: "সংঘর্ষ সম্ভাবনা", r3m: "প্রায় 1,176-এ 1",
+    r4p: "পরবর্তী রাডার আপডেট", r4m: "প্রত্যাশিত নতুন পর্যবেক্ষণ",
+    r5p: "রিভিউ ডেডলাইন", r5m: "উল্লেখিত ডেডলাইন পর্যন্ত বাকি সময়",
+    r6p: "অবশিষ্ট জ্বালানি", r6m: "উপলব্ধ মিশন জ্বালানি",
+    r7p: "নির্ধারিত মিশন কাজ", r7m: "উপকূলীয় বন্যা-ম্যাপিং পাস",
+    labBtnCommon: "অফিসিয়াল কেস লোড করুন",
+    labBtnMonitor: "মনিটর উদাহরণ লোড করুন",
+    labBtnBurn: "তাৎক্ষণিক বার্ন উদাহরণ লোড করুন",
+    notesHead: "অনুমান, সীমাবদ্ধতা ও পরিচিতি", notesTag: "শিক্ষামূলক প্রোটোটাইপ",
+    aboutP: "Meghna-Sat 1 · CDM সিদ্ধান্ত-সহায়ক টুল — ক্লোজ-অ্যাপ্রোচ অ্যালার্টের জন্য একটি সিদ্ধান্ত-সহায়ক ডেমো। কোনো লাইভ স্যাটেলাইট ক্যাটালগ, TLE/OMM ফিড, SGP4 প্রোপাগেশন, রাডার ইন্টিগ্রেশন, ব্যাকএন্ড স্টোরেজ বা ম্যানুভার-কম্যান্ড ক্ষমতা সংযুক্ত নয়। আসল মহাকাশযান পরিচালনায় এই ডেমো ব্যবহার করবেন না।",
+    footer: "Track A-এর জন্য তৈরি · 3rd BSCF জাতীয় জ্যোতির্বিজ্ঞান ক্যাম্প-26 (মাধ্যমিক) · পাবলিক রিপো আবশ্যক · AI/টুল প্রকাশ README.md-তে",
+  };
+  const tr = (en, bn) => LANG === "bn" ? bn : en;
+  function savedLang() {
+    try { return localStorage.getItem("ms-lang") || "en"; } catch (_) { return "en"; }
+  }
+  function setLang(lang) {
+    LANG = lang === "bn" ? "bn" : "en";
+    document.querySelectorAll("[data-i18n]").forEach(el => {
+      if (el.dataset.en === undefined) el.dataset.en = el.textContent;
+      el.textContent = LANG === "bn" ? (BN[el.dataset.i18n] || el.dataset.en) : el.dataset.en;
+    });
+    document.querySelectorAll("[data-i18n-html]").forEach(el => {
+      if (el.dataset.enHtml === undefined) el.dataset.enHtml = el.innerHTML;
+      el.innerHTML = LANG === "bn" ? (BN[el.dataset.i18nHtml] || el.dataset.enHtml) : el.dataset.enHtml;
+    });
+    const bl = $("btn-lang");
+    if (bl) bl.textContent = LANG === "bn" ? "EN" : "বাংলা";
+    try { localStorage.setItem("ms-lang", LANG); } catch (_) { /* storage unavailable */ }
+    updateClock();
+    updateMissionPanel();
+    analyze({ scroll: false, noHistory: true });
+  }
+
+  // ── Mission clock (card 01): all hour-values on one T+ timeline ────
+  // Display only — it never feeds the decision. Pure arithmetic on the
+  // form values, redrawn on every keystroke and every analyze().
+  function updateClock() {
+    const wrap = $("clock-markers");
+    if (!wrap) return;
+    const v = values();
+    const fmtH = (h) => String(Math.round(h * 10) / 10);
+    const maxH = Math.max(v.tca, v.mission, v.deadline, v.radar, 1) * 1.08;
+    const marks = [
+      { h: 0,         label: tr("NOW", "এখন"),                       cls: "now" },
+      { h: v.radar,   label: tr("📡 Radar T+", "📡 রাডার T+") + fmtH(v.radar) + "h",     cls: "radar" },
+      { h: v.deadline,label: tr("⏰ Deadline T+", "⏰ ডেডলাইন T+") + fmtH(v.deadline) + "h", cls: "deadline" },
+      { h: v.mission, label: tr("🛰 Mission T+", "🛰 মিশন T+") + fmtH(v.mission) + "h",  cls: "mission" },
+      { h: v.tca,     label: "💥 TCA T+" + fmtH(v.tca) + "h",          cls: "tca" },
+    ];
+    wrap.innerHTML = marks.map(m => {
+      const pct = Math.min(100, Math.max(0, m.h / maxH * 100));
+      const edge = pct > 86 ? " edge" : "";
+      return `<div class="clock-marker ${m.cls}${edge}" style="left:${pct.toFixed(1)}%">` +
+             `<span class="cm-label">${m.label}</span><span class="cm-dot"></span></div>`;
+    }).join("");
+
+    const track = $("clock-track");
+    if (track) {
+      const marginPct = Math.max(0, (v.deadline - L.RADAR_MARGIN_MIN) / maxH * 100);
+      const deadlinePct = Math.min(100, v.deadline / maxH * 100);
+      track.style.setProperty("--margin-pct", marginPct.toFixed(1) + "%");
+      track.style.setProperty("--deadline-pct", deadlinePct.toFixed(1) + "%");
+    }
+
+    const cap = $("clock-caption");
+    if (cap) {
+      const margin = v.deadline - v.radar;
+      if (margin < 0) {
+        cap.textContent = tr("⚠️ Fresh radar (T+" + fmtH(v.radar) + "h) arrives AFTER the deadline (T+" +
+          fmtH(v.deadline) + "h) — too late to wait for it.",
+          "⚠️ তাজা রাডার (T+" + fmtH(v.radar) + "h) ডেডলাইনের (T+" + fmtH(v.deadline) + "h) পরে আসে — অপেক্ষা করা খুব দেরি হয়ে যাবে।");
+        cap.className = "bad";
+      } else if (margin < L.RADAR_MARGIN_MIN) {
+        cap.textContent = tr("⚠️ Only " + margin.toFixed(1) + "h spare after the radar — inside our " +
+          L.RADAR_MARGIN_MIN + "h safety margin before the deadline.",
+          "⚠️ রাডারের পর মাত্র " + margin.toFixed(1) + "h বাকি — আমাদের " + L.RADAR_MARGIN_MIN + "h নিরাপত্তা মার্জিনের ভেতরে।");
+        cap.className = "bad";
+      } else {
+        cap.textContent = tr("✅ Fresh radar at T+" + fmtH(v.radar) + "h leaves " + margin.toFixed(1) +
+          "h spare before the T+" + fmtH(v.deadline) + "h deadline (we want ≥" + L.RADAR_MARGIN_MIN + "h).",
+          "✅ T+" + fmtH(v.radar) + "h-এ তাজা রাডার T+" + fmtH(v.deadline) + "h ডেডলাইনের আগে " + margin.toFixed(1) + "h সময় বাঁচিয়ে রাখে (আমরা ≥" + L.RADAR_MARGIN_MIN + "h চাই)।");
+        cap.className = "ok";
+      }
+    }
+  }
+
+  // ── Verdict Flip Finder (card 04) ───────────────────────────────────
+  // Sweeps ONE input through the real decide() logic in small steps,
+  // re-rendering the page each step, and reports every value where the
+  // recommendation level changes. Nothing is pre-computed answers —
+  // the flip points genuinely move when the other inputs change.
+  const waitMs = (ms) => new Promise(res => setTimeout(res, ms));
+  let sweeping = false;
+
+  function setFlipBusy(busy) {
+    ["btn-flip-pc", "btn-flip-radar"].forEach(id => { const b = $(id); if (b) b.disabled = busy; });
+  }
+  function flipBad(msg) {
+    $("flip-out").innerHTML = `<div class="flip-line bad">⚠️ ${msg}</div>`;
+    return [];
+  }
+
+  async function sweepPc() {
+    if (sweeping) return [];
+    if (L.validate(rawValues()).length) {
+      return flipBad(tr("Fix the inputs in card 01 first — the sweep needs valid numbers to run.", "আগে কার্ড ০১-এর ইনপুট ঠিক করুন — সুইপ চালাতে বৈধ সংখ্যা লাগবে।"));
+    }
+    sweeping = true; setFlipBusy(true);
+    const original = $("pc").value;
+    const flips = [];
+    let prev = null, lastPc = null;
+    const steps = 70;
+    for (let i = 0; i <= steps; i++) {
+      const pc = Math.pow(10, -6 + (Math.log10(0.02) + 6) * i / steps);
+      $("pc").value = String(Number(pc.toPrecision(4)));
+      analyze({ scroll: false, noHistory: true });
+      const now = L.decide(values());
+      if (prev === null) {
+        prev = now;                       // first step sets the baseline — not a flip
+      } else if (now.level !== prev.level) {
+        // Bisect between lastPc and pc to pinpoint the exact crossing
+        const base = values();
+        let lo = lastPc, hi = pc;
+        for (let k = 0; k < 18; k++) {
+          const mid = Math.sqrt(lo * hi);
+          if (L.decide({ ...base, pc: mid }).level === prev.level) lo = mid; else hi = mid;
+        }
+        flips.push({ value: hi, fromTitle: prev.title, toTitle: now.title, toLevel: now.level });
+        prev = now;
+      }
+      lastPc = pc;
+      await waitMs(35);
+    }
+    $("pc").value = original;
+    analyze({ scroll: false, noHistory: true });
+    sweeping = false; setFlipBusy(false);
+
+    if (!flips.length) {
+      $("flip-out").innerHTML =
+        `<div class="flip-line">No flip found while sweeping Pc from 1×10⁻⁶ to 2×10⁻² — the verdict stayed <b>${prev.title}</b> the whole way. Try the radar sweep below instead.</div>` +
+        `<div class="flip-line dim">Inputs restored to Pc = ${esc(original)}.</div>`;
+      return flips;
+    }
+    const lines = flips.map(f => {
+      let why;
+      if (f.toLevel === "amber") why = tr("Test ② threshold: the Starter Pack 1-in-10,000 maneuver-planning line.", "পরীক্ষা ② থ্রেশহোল্ড: স্টার্টার প্যাকের 10,000-এ 1 ম্যানুভার-পরিকল্পনা রেখা।");
+      else if (f.value >= L.EXTREME_PC) why = tr("Our 1-in-100 escalation line: extreme risk — burn now, don't wait for radar.", "আমাদের 100-এ 1 এসক্যালেশন রেখা: চরম ঝুঁকি — এখনই বার্ন করুন, রাডারের অপেক্ষা নয়।");
+      else why = tr("Pc crossed the planning threshold while radar timing is already bad, so Test ③ skips Prep and goes straight to Burn.", "রাডার টাইমিং ইতিমধ্যে খারাপ থাকায় Pc পরিকল্পনা থ্রেশহোল্ড ছাড়ানো মাত্রই পরীক্ষা ③ প্রস্তুতি এড়িয়ে সরাসরি বার্নে যায়।");
+      return `<div class="flip-line">🎯 <b>${tr("FLIP", "ফ্লিপ")}</b> — <b>${f.fromTitle}</b> <span class="flip-arrow">→</span> <b>${f.toTitle}</b> at Pc = <b>${L.fmtSci(f.value)}</b> (${L.ratio(f.value)}).<br/>${why}</div>`;
+    }).join("");
+    $("flip-out").innerHTML = lines +
+      `<div class="flip-line dim">Swept 71 live steps through the real logic · inputs restored to Pc = ${esc(original)}.</div>`;
+    return flips;
+  }
+
+  async function sweepRadar() {
+    if (sweeping) return [];
+    if (L.validate(rawValues()).length) {
+      return flipBad(tr("Fix the inputs in card 01 first — the sweep needs valid numbers to run.", "আগে কার্ড ০১-এর ইনপুট ঠিক করুন — সুইপ চালাতে বৈধ সংখ্যা লাগবে।"));
+    }
+    sweeping = true; setFlipBusy(true);
+    const original = $("radar").value;
+    const deadline = num("deadline");
+    const upper = Math.max(deadline + 8, 18);
+    const flips = [];
+    let prev = null, lastR = 0;
+    for (let r = 0; r <= upper + 0.001; r += 0.5) {
+      $("radar").value = String(Math.round(r * 10) / 10);
+      analyze({ scroll: false, noHistory: true });
+      const now = L.decide(values());
+      if (prev === null) {
+        prev = now;                       // first step sets the baseline — not a flip
+      } else if (now.level !== prev.level) {
+        // Bisect between lastR and r to pinpoint the exact crossing hour
+        const base = values();
+        let lo = lastR, hi = r;
+        for (let k = 0; k < 14; k++) {
+          const mid = (lo + hi) / 2;
+          if (L.decide({ ...base, radar: mid }).level === prev.level) lo = mid; else hi = mid;
+        }
+        flips.push({ value: Math.round(hi * 10) / 10, fromTitle: prev.title, toTitle: now.title, toLevel: now.level });
+        prev = now;
+      }
+      lastR = r;
+      await waitMs(55);
+    }
+    $("radar").value = original;
+    analyze({ scroll: false, noHistory: true });
+    sweeping = false; setFlipBusy(false);
+
+    if (!flips.length) {
+      const hint = prev.level === "green"
+        ? "Pc is below the 1-in-10,000 threshold, so radar timing never changes the verdict — Monitor Only stands no matter how late the radar is. Raise Pc above 0.0001 and sweep again."
+        : "The verdict never changed — check whether Pc is extreme (≥ 1 in 100), which forces Immediate Burn regardless of timing.";
+      $("flip-out").innerHTML =
+        `<div class="flip-line">No flip found while delaying the radar from T+0h to T+${upper}h — the verdict stayed <b>${prev.title}</b> the whole way.<br/>${hint}</div>` +
+        `<div class="flip-line dim">Inputs restored to radar = T+${esc(original)}h.</div>`;
+      return flips;
+    }
+    const lines = flips.map(f =>
+      `<div class="flip-line">🎯 <b>${tr("FLIP", "ফ্লিপ")}</b> — <b>${f.fromTitle}</b> <span class="flip-arrow">→</span> <b>${f.toTitle}</b> ${tr("when radar slips past", "রাডার ছাড়িয়ে গেলে")} <b>T+${f.value}h</b>.<br/>` +
+      `Deadline is T+${deadline}h minus our ${L.RADAR_MARGIN_MIN}h safety margin = T+${Math.max(0, deadline - L.RADAR_MARGIN_MIN)}h — Test ③ timing.</div>`
+    ).join("");
+    $("flip-out").innerHTML = lines +
+      `<div class="flip-line dim">Swept live through the real logic · inputs restored to radar = T+${esc(original)}h.</div>`;
+    return flips;
+  }
+
+  // ── Page switching (one view at a time) + Mission panel ──────────
+  function showView(name) {
+    const el = document.getElementById(name);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.querySelectorAll(".side-nav a[data-view]").forEach(a => {
+      a.classList.toggle("active", a.dataset.view === name);
+    });
+    if (name === "risk" && window.CDMScene3D && typeof window.CDMScene3D._onResize === "function") {
+      window.CDMScene3D._onResize();
+    }
+  }
+  function updateMissionPanel() {
+    const set = (id, txt) => { const el = $(id); if (el) el.textContent = txt; };
+    set("ms-sat", $("sat").value || "—");
+    set("ms-intruder", $("intruder").value || "—");
+    set("ms-tca", tr("T+" + (Math.round(num("tca") * 10) / 10) + " h to closest approach", "সবচেয়ে কাছের পন্থা T+" + (Math.round(num("tca") * 10) / 10) + " ঘণ্টা দূরে"));
   }
 
   // ═════════════════════════════════════════════════════════════════
@@ -571,8 +928,17 @@
   }
 
   // ── Wiring ─────────────────────────────────────────────────────────
-  $("btn-analyze").addEventListener("click", analyze);
+  $("btn-analyze").addEventListener("click", () => { analyze(); showView("risk"); });
   $("btn-reset").addEventListener("click", () => loadScenario("common"));
+  const topReset = $("btn-top-reset");
+  if (topReset) topReset.addEventListener("click", () => loadScenario("common"));
+  const langBtn = $("btn-lang");
+  if (langBtn) langBtn.addEventListener("click", () => setLang(LANG === "bn" ? "en" : "bn"));
+  document.querySelectorAll("[data-view]").forEach(el => {
+    el.addEventListener("click", (e) => { e.preventDefault(); showView(el.dataset.view); });
+  });
+  $("btn-flip-pc").addEventListener("click", () => { sweepPc(); });
+  $("btn-flip-radar").addEventListener("click", () => { sweepRadar(); });
   document.querySelectorAll(".chip").forEach(chip => {
     chip.addEventListener("click", () => loadScenario(chip.dataset.scenario));
   });
@@ -580,16 +946,21 @@
   OFFICIAL_FIELDS.forEach(id => {
     $(id).addEventListener("input", () => {
       document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+      updateClock();
+      updateMissionPanel();
     });
   });
   ["speed", "heading"].forEach(id => {
-    $(id).addEventListener("input", updateSliderLabels);
+    $(id).addEventListener("input", () => {
+      updateSliderLabels();
+    });
   });
 
   // Exposed for teammates/testing: window.CDMApp.loadScenario('burn') etc.
-  window.CDMApp = { analyze, loadScenario };
+  window.CDMApp = { analyze, loadScenario, sweepPc, sweepRadar, updateClock, showView, updateMissionPanel, setLang };
 
-  // ── Start: official common case on screen, visual running ──────────
-  loadScenario("common");
+  // ── Start: official common case on screen ──────────────────────────
   requestAnimationFrame(drawEncounter);
+  setLang(savedLang());
+  loadScenario("common", { stay: true });
 })();

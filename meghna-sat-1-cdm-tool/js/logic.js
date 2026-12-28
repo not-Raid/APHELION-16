@@ -137,13 +137,13 @@ window.CDMLogic = (() => {
     let level, title, why;
     if (extremePc) {
       level = "red";
-      title = "IMMEDIATE AVOIDANCE BURN";
+      title = "Immediate Avoidance Burn";
       why = "Collision probability is <b>extreme</b> — " + fmtSci(pc) + " (" + ratio(pc) +
             "), at or above our 1-in-100 escalation line. At this risk level the chance of losing " +
             "the satellite outweighs the fuel cost of burning now, so do not wait for fresh radar.";
     } else if (pcAbove && timingBad) {
       level = "red";
-      title = "IMMEDIATE AVOIDANCE BURN";
+      title = "Immediate Avoidance Burn";
       why = "Pc is above threshold" +
             (overlap ? " <i>and</i> the uncertainty bubble overlaps the predicted miss" : "") +
             ", but fresh radar will not arrive safely before the burn upload deadline" +
@@ -151,7 +151,7 @@ window.CDMLogic = (() => {
             ". Waiting risks missing the upload window — plan the avoidance burn now.";
     } else if (!pcAbove) {
       level = "green";
-      title = "MONITOR ONLY";
+      title = "Monitor Only";
       why = overlap
         ? "Pc is <b>below</b> the 1-in-10,000 maneuver-planning threshold, so no avoidance action is " +
           "warranted even though the uncertainty bubble still overlaps the predicted miss. Overlap only " +
@@ -161,7 +161,7 @@ window.CDMLogic = (() => {
           "1-in-10,000 maneuver-planning threshold. No avoidance action is warranted; keep tracking.";
     } else {
       level = "amber";
-      title = "PREP & WAIT FOR FRESH RADAR";
+      title = "Prep & Wait for Fresh Radar";
       why = "Pc is above threshold" +
             (overlap ? " and the uncertainty bubble overlaps the predicted miss" : "") +
             ", but the next fresh radar update arrives with <b>" + radarMargin.toFixed(1) +
