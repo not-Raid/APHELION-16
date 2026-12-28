@@ -1,0 +1,311 @@
+
+<!--
+  ═══════════════════════════════════════════════════════════════════
+  MEGHNA-SAT 1 — UI-ONLY package (index.html + styles.css, NO logic)
+  ───────────────────────────────────────────────────────────────────
+  Static sample outputs (CDM-2026-884) are prefilled for design
+  review. Wire your own logic (e.g. APHELION main js/logic.js +
+  js/app.js + js/scene3d.js) into these hooks:
+
+    Inputs (read .value):
+      cdm, sat, intruder, tca, miss, unc, pc, fuel, deadline,
+      radar, mission, speed, heading
+    Outputs (write innerHTML):
+      out-verdict, out-stats, out-logic, out-next-checks, out-notes
+    Buttons: btn-analyze, btn-reset; presets use [data-scenario]
+    3D: replace <canvas id="encounter"> with your
+        <div id="scene-3d"> container + importmap/module scripts
+    Clock: #clock-track / #clock-markers / #clock-caption
+    Verdict strings (exact):
+      Monitor Only | Prep & Wait for Fresh Radar |
+      Immediate Avoidance Burn
+  ═══════════════════════════════════════════════════════════════════
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Meghna-Sat 1 Close-Approach Monitor</title>
+
+<!--
+  ═══════════════════════════════════════════════════════════════════
+  index.html — PAGE STRUCTURE ONLY (what the page contains)
+  Styling lives in styles.css · Decision logic in js/logic.js ·
+  Preset data in js/scenarios.js · Screen code in js/app.js
+  ═══════════════════════════════════════════════════════════════════
+  Page flow (numbered cards): 01 inputs → 02 recommendation →
+  03 risk snapshot + encounter visual → 04 decision logic →
+  05 next checks → 06 notes & limits
+-->
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="layout">
+
+  <!-- ── Sidebar (MEGHNA-SAFE blueprint) ─────────────────────── -->
+  <aside class="sidebar">
+    <div class="side-brand">
+      <div class="logo">MS</div>
+      <div><b>MEGHNA-SAT 1</b><span data-i18n="brandSub">CDM WATCH</span></div>
+    </div>
+    <nav class="side-nav">
+      <a data-view="overview" href="#overview" class="active"><span class="ic">⌂</span> <span data-i18n="navMission">Mission</span></a>
+      <a data-view="analyze" href="#analyze"><span class="ic">＋</span> <span data-i18n="navAnalyze">New Alert</span></a>
+      <a data-view="risk" href="#risk"><span class="ic">◈</span> <span data-i18n="navDecision">Decision</span></a>
+            <a data-view="lab" href="#lab"><span class="ic">▣</span> <span data-i18n="navLab">Starter Case</span></a>
+            <a data-view="notes" href="#notes"><span class="ic">⚙</span> <span data-i18n="navNotes">Assumptions &amp; Limits</span></a>
+    </nav>
+    <div class="side-badge" data-i18n-html="badge">● DEMO MODE<small>Local prototype · no live feed · works offline from one file</small></div>
+  </aside>
+
+  <main class="main">
+
+    <!-- ── Topbar / overview ─────────────────────────────────── -->
+    <section class="view active" id="overview">
+    <header class="topbar">
+      <div>
+        <h1 data-i18n="h1">Close-approach watch</h1>
+        <p data-i18n="topSub">Meghna-Sat 1 · CDM-2026-884 — one console to enter the alert, weigh the risk, and pick the next move.</p>
+      </div>
+      <div class="top-actions">
+        <span class="pill-alert">CDM-2026-884</span>
+        <a class="btn-primary" data-view="analyze" href="#analyze">＋ <span data-i18n="topNew">New alert</span></a>
+        <button type="button" class="btn-ghost" id="btn-top-reset" title="Restore CDM-2026-884 defaults">↺</button>
+      </div>
+    </header>
+    <div class="sec mission-panel">
+      <div class="sec-head"><h2 data-i18n="msHead">Tonight's alert</h2><span class="sec-tag">CDM-2026-884</span></div>
+      <div class="mission-grid">
+        <div><span class="mk" data-i18n="mkSat">Protected satellite</span><b id="ms-sat">Meghna-Sat 1 (LEO 540 km)</b></div>
+        <div><span class="mk" data-i18n="mkIntr">Intruder object</span><b id="ms-intruder">Dead rocket fragment SL-16 DEB (~0.4 m)</b></div>
+        <div><span class="mk" data-i18n="mkTca">Closest approach</span><b id="ms-tca">T+26 h to closest approach</b></div>
+        <div><span class="mk" data-i18n="mkStatus">Status</span><b data-i18n="msStatusTxt">Demo console — values in New Alert, verdict in Decision.</b></div>
+      </div>
+      <div class="mission-steps">
+        <div class="mstep" data-i18n-html="step1"><span class="n">1</span> <b>New Alert</b><br>Enter the CDM values (or load the official case).</div>
+        <div class="mstep" data-i18n-html="step2"><span class="n">2</span> <b>Decision</b><br>Read the verdict, trace the logic, orbit the 3D encounter.</div>
+        <div class="mstep" data-i18n-html="step3"><span class="n">3</span> <b>Starter Case</b><br>Practice the required CDM-2026-884 numbers.</div>
+      </div>
+      <button type="button" class="btn-primary" data-view="analyze">＋ <span data-i18n="msBtn1">Open New Alert</span></button>
+      <button type="button" class="btn-ghost" data-view="lab" data-i18n="msBtn2">Starter Case</button>
+    </div>
+  </section>
+
+    
+    <!-- ── Analyze ───────────────────────────────────────────── -->
+    <section class="sec view" id="analyze">
+      <div class="sec-head"><h2 data-i18n="anHead">New alert — enter the CDM values</h2><span class="sec-tag" data-i18n="anTag">CONSOLE</span></div>
+      <div class="presets">
+        <button type="button" class="chip active" data-scenario="common"><span data-i18n="chipCommon">CDM-2026-884 · official case</span></button>
+        <button type="button" class="chip" data-scenario="monitor"><span data-i18n="chipMonitor">Example → Monitor Only</span></button>
+        <button type="button" class="chip" data-scenario="burn"><span data-i18n="chipBurn">Example → Immediate Burn</span></button>
+      </div>
+      <div class="fields-grid fields-3">
+        <div class="field">
+          <label><span data-i18n="lbCdm">Alert ID</span> <span>CDM</span></label>
+          <input id="cdm" type="text" value="CDM-2026-884" />
+        </div>
+        <div class="field">
+          <label><span data-i18n="lbSat">Protected satellite</span> <span>object</span></label>
+          <input id="sat" type="text" value="Meghna-Sat 1 (LEO 540 km)" />
+        </div>
+        <div class="field">
+          <label><span data-i18n="lbIntr">Intruder object</span> <span>debris</span></label>
+          <input id="intruder" type="text" value="Dead rocket fragment SL-16 DEB (~0.4 m)" />
+        </div>
+      </div>
+      <div class="fields-grid fields-4">
+        <div class="field">
+          <label><span data-i18n="lbTca">Time to TCA</span> <span>hours</span></label>
+          <input id="tca" type="number" min="0" step="0.5" value="26" />
+          <div class="field-help" data-i18n="helpTca">Hours until the two objects pass closest — the clock everything else is measured against.</div>
+        </div>
+        <div class="field">
+          <label><span data-i18n="lbMiss">Predicted miss</span> <span>meters</span></label>
+          <input id="miss" type="number" min="0" value="420" />
+          <div class="field-help" data-i18n="helpMiss">Predicted gap at closest pass. Smaller = closer shave.</div>
+        </div>
+        <div class="field">
+          <label><span data-i18n="lbUnc">Position uncertainty</span> <span>± m</span></label>
+          <input id="unc" type="number" min="0" value="650" />
+          <div class="field-help" data-i18n="helpUnc">Error margin (±) around the prediction. If this bubble is wider than the miss distance, the paths may overlap.</div>
+        </div>
+        <div class="field">
+          <label data-i18n="lbPc">Collision probability Pc</label>
+          <input id="pc" type="number" min="0" step="0.00001" value="0.00085" />
+          <div class="field-help" data-i18n="helpPc">Estimated collision chance. 0.0001 = 1 in 10,000 — our caution line from the Starter Pack.</div>
+        </div>
+        <div class="field">
+          <label><span data-i18n="lbFuel">Fuel remaining</span> <span>%</span></label>
+          <input id="fuel" type="number" min="0" max="100" value="18" />
+          <div class="field-help" data-i18n="helpFuel">One avoidance burn costs roughly 2 months of mission life (Starter Pack scenario value).</div>
+        </div>
+        <div class="field">
+          <label><span data-i18n="lbDeadline">Burn upload deadline</span> <span>hrs from now</span></label>
+          <input id="deadline" type="number" min="0" step="0.5" value="14" />
+          <div class="field-help" data-i18n="helpDeadline">Last hour you can still upload a burn command. After this — too late.</div>
+        </div>
+        <div class="field">
+          <label><span data-i18n="lbRadar">Next fresh radar</span> <span>hrs from now</span></label>
+          <input id="radar" type="number" min="0" step="0.5" value="5" />
+          <div class="field-help" data-i18n="helpRadar">When fresh tracking data arrives. New data usually shrinks the uncertainty bubble.</div>
+        </div>
+        <div class="field">
+          <label><span data-i18n="lbMission">Scheduled mission</span> <span>hrs from now</span></label>
+          <input id="mission" type="number" min="0" step="0.5" value="18" />
+          <div class="field-help" data-i18n="helpMission">Coastal flood-mapping pass. A burn may disturb it — but safety always comes first.</div>
+        </div>
+      </div>
+      <div class="btns">
+        <button type="button" class="btn-primary" id="btn-analyze">▶ <span data-i18n="btnAnalyze">Analyze Alert</span></button>
+        <button type="button" class="btn-ghost" id="btn-reset" title="Restore CDM-2026-884 defaults">↺</button>
+      </div>
+      <p class="form-note" data-i18n="formNote">↺ restores the official CDM-2026-884 numbers from the Starter Pack. The verdict, clock and encounter picture redraw live as you type.</p>
+
+      <div class="mission-clock">
+        <h3 data-i18n="clockH">🕐 Mission clock — your night shift at a glance</h3>
+        <p class="clock-sub" data-i18n="clockSub">All times are hours from now (T+). Green = safe waiting window · amber = last 2 h before the deadline · red = too late to upload.</p>
+        <div class="clock-wrap">
+          <div class="clock-track" id="clock-track" style="--margin-pct:42.7%;--deadline-pct:49.9%"></div>
+          <div id="clock-markers">
+          <div class="clock-marker now" style="left:0%"><span class="cm-label">NOW</span><span class="cm-dot"></span></div>
+          <div class="clock-marker radar" style="left:17.8%"><span class="cm-label">📡 Radar T+5h</span><span class="cm-dot"></span></div>
+          <div class="clock-marker deadline" style="left:49.9%"><span class="cm-label">⏰ Deadline T+14h</span><span class="cm-dot"></span></div>
+          <div class="clock-marker mission" style="left:64.1%"><span class="cm-label">🛰 Mission T+18h</span><span class="cm-dot"></span></div>
+          <div class="clock-marker tca edge" style="left:92.6%"><span class="cm-label">💥 TCA T+26h</span><span class="cm-dot"></span></div>
+        </div>
+        </div>
+        <div id="clock-caption" class="ok">✅ Fresh radar at T+5h leaves 9.0h spare before the T+14h deadline (we want ≥2h).</div>
+      </div>
+    </section>
+
+    <!-- ── Risk assessment ───────────────────────────────────── -->
+    <section class="sec view" id="risk">
+      <div class="sec-head"><h2 data-i18n="decHead">Decision</h2><span class="sec-tag" data-i18n="decTag">VERDICT + TRACE + 3D</span></div>
+      <div id="out-verdict">
+        <div class="verdict amber">
+          <span class="tag">● ELEVATED RISK</span>
+          <h3>Prep &amp; Wait for Fresh Radar</h3>
+          <p>Pc is above threshold and the uncertainty bubble overlaps the predicted miss, but the next fresh radar update arrives with <b>9.0 hours to spare</b> before the burn upload deadline. Stage the maneuver, wait for the radar pass to shrink uncertainty, then re-run this tool before the deadline.</p>
+          <div class="verdict-guide">
+            <div class="guide-label">What to do right now — in plain words</div>
+            <div class="guide-tldr">Don't fire the thrusters yet — get ready, wait for better radar, then decide.</div>
+            <ol class="guide-steps">
+              <li><span class="gnum">1</span><span><b>Hold the burn for now.</b> Wait for the fresh radar scan arriving in <b>T+5 h</b>.</span></li>
+              <li><span class="gnum">2</span><span><b>Get the burn plan ready early.</b> Stage the maneuver now.</span></li>
+              <li><span class="gnum">3</span><span><b>Re-run this tool after the radar arrives.</b> Before the <b>T+14 h</b> deadline.</span></li>
+              <li><span class="gnum">4</span><span><b>Burn only if risk stays high</b> (Pc ≥ 1 in 10,000).</span></li>
+            </ol>
+          </div>
+        </div>
+      </div>
+      <div id="out-stats" style="margin-top:16px">
+        <div class="stats">
+          <div class="stat"><div class="k">Collision probability</div><div class="v bad">8.50 × 10⁻⁴</div><div class="s">1 in 1,176 · threshold 1.00 × 10⁻⁴</div></div>
+          <div class="stat"><div class="k">Uncertainty vs miss</div><div class="v bad">OVERLAP</div><div class="s">miss 420 m vs ±650 m</div></div>
+          <div class="stat"><div class="k">Time to TCA</div><div class="v">26 h</div><div class="s">burn deadline in 14 h</div></div>
+          <div class="stat"><div class="k">Fresh radar window</div><div class="v ok">5 h</div><div class="s">9.0 h spare before deadline</div></div>
+          <div class="stat"><div class="k">Fuel remaining</div><div class="v ok">18%</div><div class="s">burn ≈ −2 months life</div></div>
+          <div class="stat"><div class="k">Risk level</div><div class="v warn">AMBER</div><div class="s">Meghna-Sat 1</div></div>
+        </div>
+      </div>
+      <div id="out-logic">
+        <div class="logic">
+          <h4>Decision trace · Input → Logic → Recommendation</h4>
+          <div class="step"><div class="num">1</div><div class="txt"><b>Input:</b> CDM-2026-884 on Meghna-Sat 1 (LEO 540 km). Intruder Dead rocket fragment SL-16 DEB (~0.4 m). Miss distance <b>420 m</b>, uncertainty <b>±650 m</b>, Pc <b>8.50 × 10⁻⁴</b>, fuel <b>18%</b>, TCA in <b>26 h</b>, next radar in <b>5 h</b>, burn upload deadline in <b>14 h</b>.</div></div>
+          <div class="step"><div class="num">2</div><div class="txt"><b>Overlap test:</b> 420 m &lt; ±650 m → the predicted paths <b>overlap</b>. Screening overlap alone does not give a collision chance — Pc is tested next.</div></div>
+          <div class="step"><div class="num">3</div><div class="txt"><b>Threshold test:</b> Pc 8.50 × 10⁻⁴ ≥ 1 in 10,000 → maneuver planning <b>required</b>.</div></div>
+          <div class="step"><div class="num">4</div><div class="txt"><b>Timing test:</b> fresh radar at T+5 h vs upload deadline T+14 h → radar margin <b>9.0 h</b> (adequate).</div></div>
+          <div class="step"><div class="num">5</div><div class="txt"><b>Recommendation:</b> <b>Prep &amp; Wait for Fresh Radar</b>. Fuel at 18% — an avoidance burn is feasible but each burn cuts ~2 months of mission life.</div></div>
+        </div>
+        <div class="tree">
+          <span class="node">Overlap?</span><span class="arrow">→</span>
+          <span class="node">Pc ≥ 10⁻⁴?</span><span class="arrow">→</span>
+          <span class="node">Pc ≥ 1%?</span><span class="arrow">→</span>
+          <span class="node">Radar before deadline?</span><span class="arrow">→</span>
+          <span class="node out-green">Monitor Only</span>
+          <span class="node out-amber">Prep &amp; Wait</span>
+          <span class="node out-red">Immediate Burn</span>
+        </div>
+      </div>
+      <div id="out-next-checks">
+        <div class="logic" style="margin-top:16px">
+          <h4>Next checks — after this recommendation</h4>
+          <ul class="checks">
+            <li>Stage the burn plan now; confirm the upload window closes at T+14 h.</li>
+            <li>Re-run this tool with the fresh radar numbers at T+5 h.</li>
+            <li>If Pc stays ≥ 1 in 10,000 after radar, switch to Immediate Avoidance Burn before the deadline.</li>
+            <li>Confirm satellite health and fuel status (18%) with the flight-dynamics supervisor.</li>
+          </ul>
+        </div>
+      </div>
+
+                <h3 class="enc-head" data-i18n="encHead">Encounter in 3D — drag to orbit · scroll to zoom</h3>
+      <div class="enc-block">
+      <p class="viz-note">
+        Interactive 3D encounter view (drag to orbit · scroll to zoom): the wireframe
+        sphere is our satellite's position uncertainty (±), the tumbling fragment is the
+        debris on its straight pass, the dashed line is the predicted miss distance.
+        Change miss / uncertainty / heading and watch it update. Speed &amp; heading sliders are
+        <b>visualization only</b> — they do not change the decision. Geometry is illustrative, not an orbital simulation.
+      </p>
+      <canvas id="encounter" width="920" height="520"></canvas>
+      <div class="viz-controls">
+        <div>
+          <label for="speed">Debris relative speed <output id="speed-out">7.5 km/s</output></label>
+          <input id="speed" type="range" min="5" max="10" step="0.1" value="7.5" />
+        </div>
+        <div>
+          <label for="heading">Debris heading <output id="heading-out">35°</output></label>
+          <input id="heading" type="range" min="0" max="180" step="1" value="35" />
+        </div>
+      </div>
+      </div>
+</section>
+
+    <!-- ── Scenario Lab ──────────────────────────────────────── -->
+    <section class="sec view" id="lab">
+      <div class="sec-head"><h2 data-i18n="labHead">The required case (Starter Pack)</h2><span class="sec-tag" data-i18n="labTag">REQUIRED CASE · STARTER PACK</span></div>
+      <p style="font-size:13px;color:#c2d4ef;line-height:1.6;margin:0 0 12px" data-i18n-html="labIntro">Practice with the official sample case from the Secondary Starter Pack — <b>CDM-2026-884 · Meghna-Sat 1</b> vs dead rocket fragment SL-16 DEB, 26 hours to closest approach.</p>
+      <div class="tbl-scroll"><table>
+        <thead><tr><th data-i18n="th1">Parameter</th><th data-i18n="th2">Sample value</th><th data-i18n="th3">Plain meaning</th></tr></thead>
+        <tbody>
+          <tr><td data-i18n="r1p">Miss distance</td><td><b>420 m</b></td><td data-i18n="r1m">Predicted gap at closest approach</td></tr>
+          <tr><td data-i18n="r2p">Position uncertainty</td><td><b>±650 m</b></td><td data-i18n="r2m">Margin of error around the estimate</td></tr>
+          <tr><td data-i18n="r3p">Collision probability</td><td><b>8.5 × 10⁻⁴</b></td><td data-i18n="r3m">About 1 in 1,176</td></tr>
+          <tr><td data-i18n="r4p">Next radar update</td><td><b>5 hours</b></td><td data-i18n="r4m">Expected new observation</td></tr>
+          <tr><td data-i18n="r5p">Review deadline</td><td><b>14 hours</b></td><td data-i18n="r5m">Time remaining until stated deadline</td></tr>
+          <tr><td data-i18n="r6p">Fuel remaining</td><td><b>18%</b></td><td data-i18n="r6m">Available mission fuel</td></tr>
+          <tr><td data-i18n="r7p">Scheduled mission task</td><td><b>18 hours</b></td><td data-i18n="r7m">Coastal flood-mapping pass</td></tr>
+        </tbody>
+      </table></div>
+      <div class="lab-btns">
+        <button type="button" class="chip active" data-scenario="common" data-i18n="labBtnCommon">Load common case</button>
+        <button type="button" class="chip" data-scenario="monitor" data-i18n="labBtnMonitor">Load Monitor example</button>
+        <button type="button" class="chip" data-scenario="burn" data-i18n="labBtnBurn">Load Immediate Burn example</button>
+      </div>
+    </section>
+
+    <!-- ── Assumptions & limits ──────────────────────────────── -->
+    <section class="sec view" id="notes">
+      <div class="sec-head"><h2 data-i18n="notesHead">Assumptions, limits &amp; about</h2><span class="sec-tag" data-i18n="notesTag">EDUCATIONAL PROTOTYPE</span></div>
+      <div id="out-notes">
+        <div class="section-label">Scenario notes</div>
+        <div class="limits"><b>Fuel:</b> Fuel at 18% — an avoidance burn is feasible but each burn cuts ~2 months of mission life.<br/><b>Mission task:</b> Coastal flood-mapping pass in 18 h conflicts with the 26 h TCA window — expect the pass to be affected if a burn is ordered.<br/><b>Radar physics:</b> Position uncertainty shrinks as newer ground-radar scans arrive closer to TCA.</div>
+        <div class="section-label">Stated assumptions &amp; limits</div>
+        <div class="limits">• Assumes Pc and ±650 m uncertainty from the CDM are current and Gaussian-distributed around the predicted trajectory.<br/>• Overlap is only geometric screening (miss inside the uncertainty region). It does not by itself give a collision chance — Pc estimates that, using encounter geometry and object sizes this simplified model does not compute; real assessments use full covariance data.<br/>• The ≈2-month fuel cost of one burn is a Starter Pack scenario value, not a universal constant.<br/>• The 1-in-100 escalation line is this team's chosen safety margin above the Starter Pack threshold, not a universal rule for all operators.<br/>• Fuel and the scheduled mission affect cost, justification and planning — they do not override the safety verdict.<br/>• Does <b>not</b> model thruster pointing error, second-order gravitational perturbations, or conjunction with other tracked objects in the same window.<br/>• Recommendation is decision-support only — final authority rests with the flight-dynamics supervisor.</div>
+      </div>
+      <p style="font-size:12.5px;color:#7e97bd;line-height:1.7;margin:14px 0 0" data-i18n="aboutP">Meghna-Sat 1 · CDM Decision-Support Tool — a decision-support demonstration for close-approach alerts. No live satellite catalog, TLE/OMM feed, SGP4 propagation, radar integration, backend storage, or maneuver-command capability is connected. Do not use this demo for real spacecraft operations.</p>
+    </section>
+
+    <p class="footer-note" data-i18n="footer">Built for Track A · 3rd BSCF National Astronomy Camp-26 (Secondary) · Public repo required · AI/Tool disclosure included in README.md</p>
+  </main>
+</div>
+
+<!-- Scripts, in dependency order: logic → data → screen code -->
+
+
+
+</body>
+</html>
