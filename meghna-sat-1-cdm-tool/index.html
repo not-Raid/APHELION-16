@@ -1,314 +1,447 @@
 ﻿<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Meghna-Sat 1 Close-Approach Monitor</title>
-<link rel="stylesheet" href="./styles.css" />
-<script type="importmap">
-  {
-    "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meghna-Sat 1 Close-Approach Monitor</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='20' fill='%23f9a8d4'/%3E%3Cellipse cx='32' cy='32' rx='30' ry='9' fill='none' stroke='%23c4b5fd' stroke-width='5' transform='rotate(-20 32 32)'/%3E%3C/svg%3E"
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
     }
-  }
-</script>
+  </script>
 </head>
 <body>
-
-<!-- â•â•â• FIXED ASTRONOMY SKY (background illustration, decorative) â•â•â•
-     Star field, Milky Way band, Cassiopeia constellation,
-     a shooting star, a ringed planet, and Earth's limb bottom-right.
-     Sits behind the content cards (see .space-bg in styles.css). -->
-<svg class="space-bg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-  <defs>
-    <radialGradient id="bgEarth" cx="38%" cy="30%" r="80%">
-      <stop offset="0%" stop-color="#a8dcff"/>
-      <stop offset="45%" stop-color="#2b7de0"/>
-      <stop offset="78%" stop-color="#0a2f73"/>
-      <stop offset="100%" stop-color="#061a47"/>
-    </radialGradient>
-    <linearGradient id="shoot" gradientUnits="userSpaceOnUse" x1="755" y1="88" x2="888" y2="166">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
-      <stop offset="75%" stop-color="#ffffff" stop-opacity=".65"/>
-      <stop offset="100%" stop-color="#ffffff" stop-opacity="1"/>
-    </linearGradient>
-    <filter id="soft" x="-60%" y="-60%" width="220%" height="220%">
-      <feGaussianBlur stdDeviation="36"/>
-    </filter>
-  </defs>
-
-  <!-- Nebula washes -->
-  <ellipse cx="450" cy="250" rx="270" ry="110" fill="#8b5cf6" opacity=".16" filter="url(#soft)" transform="rotate(-25 450 250)"/>
-  <ellipse cx="1260" cy="640" rx="310" ry="130" fill="#0284c7" opacity=".15" filter="url(#soft)" transform="rotate(-25 1260 640)"/>
-  <ellipse cx="850" cy="470" rx="420" ry="120" fill="#ffffff" opacity=".05" filter="url(#soft)" transform="rotate(-25 850 470)"/>
-
-  <!-- Scattered stars -->
-  <g fill="#ffffff">
-    <circle cx="70" cy="90" r="1.8" opacity=".8"/><circle cx="180" cy="320" r="1.3" opacity=".55"/>
-    <circle cx="250" cy="140" r="2.1" opacity=".9"/><circle cx="310" cy="520" r="1.4" opacity=".6"/>
-    <circle cx="140" cy="620" r="1.7" opacity=".7"/><circle cx="90" cy="830" r="1.3" opacity=".5"/>
-    <circle cx="230" cy="900" r="2" opacity=".75"/><circle cx="420" cy="90" r="1.5" opacity=".65"/>
-    <circle cx="620" cy="180" r="1.2" opacity=".5"/><circle cx="660" cy="90" r="1.9" opacity=".85"/>
-    <circle cx="720" cy="300" r="1.3" opacity=".55"/><circle cx="590" cy="430" r="1.6" opacity=".7"/>
-    <circle cx="480" cy="640" r="1.2" opacity=".5"/><circle cx="380" cy="820" r="1.8" opacity=".75"/>
-    <circle cx="540" cy="920" r="1.3" opacity=".55"/><circle cx="760" cy="760" r="1.5" opacity=".6"/>
-    <circle cx="840" cy="240" r="1.2" opacity=".5"/><circle cx="920" cy="420" r="1.7" opacity=".7"/>
-    <circle cx="880" cy="880" r="1.4" opacity=".6"/><circle cx="1020" cy="90" r="1.9" opacity=".85"/>
-    <circle cx="1090" cy="480" r="1.3" opacity=".55"/><circle cx="1240" cy="260" r="1.6" opacity=".7"/>
-    <circle cx="1330" cy="120" r="1.2" opacity=".5"/><circle cx="1480" cy="180" r="2" opacity=".8"/>
-    <circle cx="1540" cy="420" r="1.4" opacity=".6"/><circle cx="1420" cy="560" r="1.7" opacity=".7"/>
-    <circle cx="1520" cy="760" r="1.3" opacity=".55"/><circle cx="1360" cy="860" r="1.8" opacity=".75"/>
-    <circle cx="60" cy="450" r="1.5" opacity=".6"/><circle cx="1560" cy="60" r="1.6" opacity=".7"/>
-    <circle cx="300" cy="730" r="1.2" opacity=".5"/><circle cx="1150" cy="740" r="1.3" opacity=".55"/>
-  </g>
-  <g fill="#bfdbfe">
-    <circle cx="200" cy="210" r="1.6" opacity=".7"/><circle cx="700" cy="600" r="1.5" opacity=".6"/>
-    <circle cx="980" cy="290" r="1.7" opacity=".7"/><circle cx="1450" cy="330" r="1.4" opacity=".6"/>
-  </g>
-  <g fill="#fde68a">
-    <circle cx="640" cy="340" r="1.6" opacity=".75"/><circle cx="1180" cy="540" r="1.5" opacity=".65"/>
-  </g>
-
-  <!-- Milky Way band (dense star stream, diagonal) -->
-  <g fill="#dbeafe">
-    <circle cx="340" cy="330" r="1.8" opacity=".65"/><circle cx="390" cy="355" r="1.4" opacity=".5"/>
-    <circle cx="430" cy="375" r="2" opacity=".7"/><circle cx="480" cy="390" r="1.3" opacity=".45"/>
-    <circle cx="520" cy="420" r="1.9" opacity=".65"/><circle cx="560" cy="430" r="1.4" opacity=".5"/>
-    <circle cx="610" cy="460" r="2" opacity=".7"/><circle cx="650" cy="470" r="1.3" opacity=".45"/>
-    <circle cx="700" cy="500" r="1.8" opacity=".65"/><circle cx="740" cy="515" r="1.4" opacity=".5"/>
-    <circle cx="790" cy="545" r="2" opacity=".7"/><circle cx="830" cy="560" r="1.3" opacity=".45"/>
-    <circle cx="880" cy="590" r="1.9" opacity=".65"/><circle cx="920" cy="600" r="1.4" opacity=".5"/>
-    <circle cx="970" cy="630" r="2" opacity=".7"/><circle cx="1010" cy="650" r="1.3" opacity=".45"/>
-    <circle cx="1060" cy="680" r="1.8" opacity=".65"/><circle cx="1100" cy="695" r="1.4" opacity=".5"/>
-    <circle cx="1150" cy="725" r="2" opacity=".7"/><circle cx="1190" cy="740" r="1.3" opacity=".45"/>
-    <circle cx="360" cy="315" r="1.1" opacity=".4"/><circle cx="450" cy="360" r="1.1" opacity=".4"/>
-    <circle cx="510" cy="395" r="1.1" opacity=".4"/><circle cx="590" cy="415" r="1.1" opacity=".4"/>
-    <circle cx="660" cy="455" r="1.1" opacity=".4"/><circle cx="730" cy="490" r="1.1" opacity=".4"/>
-    <circle cx="810" cy="530" r="1.1" opacity=".4"/><circle cx="890" cy="575" r="1.1" opacity=".4"/>
-    <circle cx="960" cy="615" r="1.1" opacity=".4"/><circle cx="1040" cy="660" r="1.1" opacity=".4"/>
-    <circle cx="370" cy="360" r="1.1" opacity=".4"/><circle cx="470" cy="405" r="1.1" opacity=".4"/>
-    <circle cx="560" cy="450" r="1.1" opacity=".4"/><circle cx="640" cy="495" r="1.1" opacity=".4"/>
-    <circle cx="720" cy="535" r="1.1" opacity=".4"/><circle cx="800" cy="575" r="1.1" opacity=".4"/>
-    <circle cx="880" cy="620" r="1.1" opacity=".4"/><circle cx="960" cy="660" r="1.1" opacity=".4"/>
-  </g>
-
-  <!-- Cassiopeia (the W) -->
-  <g>
-    <path d="M975,150 L1025,198 L1080,158 L1135,205 L1188,168"
-          fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="1.5"/>
-    <g fill="#ffffff" stroke="#8ec9ff" stroke-width="1">
-      <circle cx="975" cy="150" r="3"/><circle cx="1025" cy="198" r="3.4"/><circle cx="1080" cy="158" r="3"/>
-      <circle cx="1135" cy="205" r="3.2"/><circle cx="1188" cy="168" r="3"/>
-    </g>
-    <text x="970" y="122" font-family="'Segoe UI', sans-serif" font-size="15" letter-spacing="3" fill="#cfe6ff" opacity=".8">CASSIOPEIA</text>
-  </g>
-
-  <!-- Shooting star -->
-  <line x1="755" y1="88" x2="888" y2="166" stroke="url(#shoot)" stroke-width="3" stroke-linecap="round"/>
-  <circle cx="888" cy="166" r="2.6" fill="#ffffff"/>
-
-  <!-- Ringed planet -->
-  <g transform="translate(1138 335) rotate(-18)">
-    <ellipse cx="0" cy="0" rx="38" ry="11" fill="none" stroke="#d8c690" stroke-width="3" opacity=".75"/>
-    <circle cx="0" cy="0" r="15" fill="#e8d5a3" stroke="#b89b5e" stroke-width="1.5"/>
-    <path d="M-38,0 A38,11 0 0 0 38,0" fill="none" stroke="#e6d3a3" stroke-width="3"/>
-  </g>
-
-  <!-- Earth limb, bottom-right -->
-  <circle cx="1290" cy="1035" r="330" fill="url(#bgEarth)"/>
-  <circle cx="1290" cy="1035" r="330" fill="none" stroke="#7cc4ff" stroke-width="3" opacity=".55"/>
-  <path d="M1015,908 A330,330 0 0 1 1160,785" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" opacity=".22"/>
-</svg>
-
-<div class="wrap">
-
-  <!-- â”€â”€ Page header â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
-  <header class="top">
-    <div class="brand">
-      <h1>Meghna-Sat 1 â€” Close-Approach Monitor</h1>
-      <p>Decision-support tool for the night-shift operator Â· 3rd BSCF National Astronomy Camp-26 Â· Track A: Working Prototype</p>
-    </div>
-    <!-- Decorative orbit illustration: Earth, satellite orbit, debris pass -->
-    <svg class="orbit-art" width="170" height="96" viewBox="0 0 180 100" aria-hidden="true" role="img">
-      <defs>
-        <radialGradient id="earthGrad" cx="38%" cy="32%" r="80%">
-          <stop offset="0%" stop-color="#7cc4ff"/>
-          <stop offset="55%" stop-color="#2b7de0"/>
-          <stop offset="100%" stop-color="#0d3f8c"/>
-        </radialGradient>
-      </defs>
-      <!-- stars -->
-      <g fill="#1677ff">
-        <circle cx="18" cy="14" r="1.6" opacity=".7"/><circle cx="52" cy="8" r="1.2" opacity=".5"/>
-        <circle cx="96" cy="16" r="1.4" opacity=".6"/><circle cx="140" cy="10" r="1.8" opacity=".8"/>
-        <circle cx="168" cy="30" r="1.3" opacity=".5"/><circle cx="86" cy="6" r="1" opacity=".45"/>
-        <circle cx="120" cy="28" r="1.1" opacity=".5"/><circle cx="30" cy="34" r="1" opacity=".4"/>
-      </g>
-      <!-- orbit path -->
-      <ellipse cx="72" cy="58" rx="64" ry="22" fill="none" stroke="#1677ff" stroke-width="1.6" stroke-dasharray="5 4" opacity=".75" transform="rotate(-14 72 58)"/>
-      <!-- debris trajectory -->
-      <line x1="122" y1="8" x2="172" y2="66" stroke="#e08600" stroke-width="1.4" stroke-dasharray="4 3" opacity=".8"/>
-      <polygon points="154,40 160,44 157,50 150,47" fill="#ffb545" stroke="#e08600" stroke-width="1"/>
-      <!-- Earth -->
-      <circle cx="62" cy="66" r="25" fill="url(#earthGrad)"/>
-      <path d="M42 58 a25 25 0 0 1 14-13" fill="none" stroke="#bfe3ff" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>
-      <path d="M52 78 a25 25 0 0 0 20 6" fill="none" stroke="#7cc4ff" stroke-width="2" stroke-linecap="round" opacity=".7"/>
-      <!-- satellite on orbit: body + solar panels -->
-      <g transform="translate(118 34) rotate(-14)">
-        <rect x="-17" y="-3.5" width="12" height="7" rx="1.5" fill="#2b7de0" stroke="#bfe3ff" stroke-width=".8"/>
-        <rect x="5" y="-3.5" width="12" height="7" rx="1.5" fill="#2b7de0" stroke="#bfe3ff" stroke-width=".8"/>
-        <rect x="-5" y="-5" width="10" height="10" rx="2" fill="#ffffff" stroke="#1677ff" stroke-width="1.2"/>
-      </g>
+  <div class="cosmos-bg" aria-hidden="true">
+    <div class="nebula n1"></div>
+    <div class="nebula n2"></div>
+    <div class="nebula n3"></div>
+    <div class="stars"></div>
+    <span class="tw t1">âœ¦</span>
+    <span class="tw t2">âœ¦</span>
+    <span class="tw t3">âœ¦</span>
+    <span class="tw t4">âœ¦</span>
+    <svg class="bg-planet" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="34" fill="#c4b5fd" />
+      <ellipse
+        cx="60"
+        cy="60"
+        rx="56"
+        ry="14"
+        fill="none"
+        stroke="#f9a8d4"
+        stroke-width="6"
+        transform="rotate(-20 60 60)"
+      />
     </svg>
-    <div class="badge">CDM-2026-884</div>
-  </header>
-
-  <!-- â”€â”€ Flow bar: reading order at a glance â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
-  <div class="flowbar">
-    <b>01 Inputs</b><span class="sep">â†’</span>
-    <b>02 Recommendation</b><span class="sep">â†’</span>
-    <b>03 Risk snapshot</b><span class="sep">â†’</span>
-    <b>04 Decision logic</b><span class="sep">â†’</span>
-    <b>05 Notes</b>
   </div>
 
-  <!-- â”€â”€ 01 Â· INPUT FORM â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-       The 9 official alert values. Defaults (filled by app.js from
-       scenarios.js) = CDM-2026-884 from the Starter Pack.
-       â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
-  <section class="card" style="margin-bottom:16px;">
-    <h2>01 Â· Alert inputs</h2>
+  <div class="layout">
+    <!-- â”€â”€ Sidebar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+    <aside class="sidebar">
+      <div class="side-brand">
+        <div class="logo">
+          <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="lgPlanet" x1="16" y1="16" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#fbcfe8" />
+                <stop offset="1" stop-color="#c4b5fd" />
+              </linearGradient>
+            </defs>
+            <ellipse cx="32" cy="34" rx="29" ry="9.5" transform="rotate(-20 32 34)" stroke="#fde68a" stroke-width="4.5" opacity=".95" />
+            <circle cx="32" cy="32" r="17" fill="url(#lgPlanet)" />
+            <path d="M16.5 35c9-4 22-6 31-5" stroke="#e9d5ff" stroke-width="2.5" stroke-linecap="round" opacity=".6" />
+            <ellipse cx="26.5" cy="30" rx="2.2" ry="2.8" fill="#3b0764" />
+            <ellipse cx="37.5" cy="30" rx="2.2" ry="2.8" fill="#3b0764" />
+            <circle cx="25.8" cy="28.8" r=".8" fill="#fff" />
+            <circle cx="36.8" cy="28.8" r=".8" fill="#fff" />
+            <circle cx="22.5" cy="34.5" r="2.4" fill="#f472b6" opacity=".65" />
+            <circle cx="41.5" cy="34.5" r="2.4" fill="#f472b6" opacity=".65" />
+            <path d="M29.5 34.5c1.5 2 3.5 2 5 0" stroke="#3b0764" stroke-width="1.8" stroke-linecap="round" />
+            <path d="M5 42c10 4 36-1 53-15" stroke="#fde68a" stroke-width="4.5" stroke-linecap="round" fill="none" />
+          </svg>
+        </div>
+        <div>
+          <b>MEGHNA-SAT 1</b>
+          <span data-i18n="brandSub">CDM WATCH</span>
+        </div>
+      </div>
 
-    <!-- Preset scenarios (common case + 2 labeled examples) -->
-    <div class="presets">
-      <button type="button" class="chip active" data-scenario="common">CDM-2026-884 Â· official case</button>
-      <button type="button" class="chip" data-scenario="monitor">Example â†’ Monitor Only</button>
-      <button type="button" class="chip" data-scenario="burn">Example â†’ Immediate Burn</button>
-    </div>
+      <nav class="side-nav" aria-label="Primary navigation">
+        <a data-view="overview" href="#overview" class="active">
+          <span class="ic">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <circle cx="12" cy="12" r="5.5" fill="currentColor" fill-opacity=".2" />
+              <ellipse cx="12" cy="12" rx="10.5" ry="3.6" transform="rotate(-22 12 12)" />
+            </svg>
+          </span>
+          <span data-i18n="navMission">Mission</span>
+        </a>
+        <a data-view="analyze" href="#analyze">
+          <span class="ic">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" fill="currentColor" fill-opacity=".2" />
+              <path d="M19 15v5M16.5 17.5h5" />
+            </svg>
+          </span>
+          <span data-i18n="navAnalyze">New Alert</span>
+        </a>
+        <a data-view="risk" href="#risk">
+          <span class="ic">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 19l4-7M11 19l-2-4" />
+              <rect x="7" y="3" width="13" height="6" rx="3" transform="rotate(-32 7 3)" fill="currentColor" fill-opacity=".2" />
+            </svg>
+          </span>
+          <span data-i18n="navDecision">Decision</span>
+        </a>
+        <a data-view="lab" href="#lab">
+          <span class="ic">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3l2.5 5.4 5.9.7-4.4 4 1.2 5.8L12 16l-5.2 2.9 1.2-5.8-4.4-4 5.9-.7L12 3z" fill="currentColor" fill-opacity=".2" />
+            </svg>
+          </span>
+          <span data-i18n="navLab">Starter Case</span>
+        </a>
+        <a data-view="notes" href="#notes">
+          <span class="ic">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="8.5" />
+              <path d="M12 11v5M12 7.8v.2" />
+            </svg>
+          </span>
+          <span data-i18n="navNotes">Assumptions &amp; Limits</span>
+        </a>
+      </nav>
 
-    <div class="fields-grid fields-3">
-      <div class="field">
-        <label>Alert ID <span>CDM</span></label>
-        <input id="cdm" type="text" placeholder="CDM-2026-884" />
+      <div class="side-badge" data-i18n-html="badge">
+        â— DEMO MODE
+        <small>Local prototype Â· no live feed Â· modular UI shell</small>
       </div>
-      <div class="field">
-        <label>Protected satellite <span>object</span></label>
-        <input id="sat" type="text" placeholder="Meghna-Sat 1 (LEO 540 km)" />
-      </div>
-      <div class="field">
-        <label>Intruder object <span>debris</span></label>
-        <input id="intruder" type="text" placeholder="Dead rocket fragment SL-16 DEB (~0.4 m)" />
-      </div>
-    </div>
+    </aside>
 
-    <div class="fields-grid fields-4">
-      <div class="field">
-        <label>Time to TCA <span>hours</span></label>
-        <input id="tca" type="number" min="0" step="0.5" />
-      </div>
-      <div class="field">
-        <label>Predicted miss <span>meters</span></label>
-        <input id="miss" type="number" min="0" />
-      </div>
-      <div class="field">
-        <label>Position uncertainty <span>Â± m</span></label>
-        <input id="unc" type="number" min="0" />
-      </div>
-      <div class="field">
-        <label>Collision probability Pc</label>
-        <input id="pc" type="number" min="0" step="0.00001" />
-      </div>
-      <div class="field">
-        <label>Fuel remaining <span>%</span></label>
-        <input id="fuel" type="number" min="0" max="100" />
-      </div>
-      <div class="field">
-        <label>Burn upload deadline <span>hrs from now</span></label>
-        <input id="deadline" type="number" min="0" step="0.5" />
-      </div>
-      <div class="field">
-        <label>Next fresh radar <span>hrs from now</span></label>
-        <input id="radar" type="number" min="0" step="0.5" />
-      </div>
-      <div class="field">
-        <label>Scheduled mission <span>hrs from now</span></label>
-        <input id="mission" type="number" min="0" step="0.5" />
-      </div>
-    </div>
+    <!-- â”€â”€ Main content â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+    <main class="main">
+      <!-- Overview -->
+      <section class="view active" id="overview">
+        <header class="topbar">
+          <div>
+            <h1 data-i18n="h1">Close-approach watch</h1>
+            <p data-i18n="topSub">Meghna-Sat 1 Â· CDM-2026-884 â€” one console to enter the alert, weigh the risk, and pick the next move.</p>
+          </div>
+          <div class="top-actions">
+            <span class="pill-alert">CDM-2026-884</span>
+            <button type="button" class="btn-ghost" id="btn-lang" title="Switch language / à¦­à¦¾à¦·à¦¾ à¦¬à¦¦à¦²à¦¾à¦¨">à¦¬à¦¾à¦‚à¦²à¦¾</button>
+            <a class="btn-primary" data-view="analyze" href="#analyze">âœ¨ <span data-i18n="topNew">New alert</span></a>
+            <button type="button" class="btn-ghost" id="btn-top-reset" title="Restore CDM-2026-884 defaults">â†º</button>
+          </div>
+        </header>
 
-    <!-- Analyze runs the logic; â†º restores the official case -->
-    <div class="btns">
-      <button type="button" class="btn-primary" id="btn-analyze">â–¶ Analyze Alert</button>
-      <button type="button" class="btn-ghost" id="btn-reset" title="Restore CDM-2026-884 defaults">â†º</button>
-    </div>
-    <p style="margin-top:12px;font-size:11.5px;color:#93a9d4;">
-      â†º restores the official CDM-2026-884 numbers from the Starter Pack.
-      The encounter picture redraws live as you type.
-    </p>
-  </section>
+        <div class="sec mission-panel">
+          <div class="sec-head">
+            <h2 data-i18n="msHead">Tonight's alert</h2>
+            <span class="sec-tag">CDM-2026-884</span>
+          </div>
+          <div class="mission-hero">
+            <div>
+              <div class="mission-grid">
+                <div><span class="mk" data-i18n="mkSat">Protected satellite</span><b id="ms-sat">Meghna-Sat 1 (LEO 540 km)</b></div>
+                <div><span class="mk" data-i18n="mkIntr">Intruder object</span><b id="ms-intruder">Dead rocket fragment SL-16 DEB (~0.4 m)</b></div>
+                <div><span class="mk" data-i18n="mkTca">Closest approach</span><b id="ms-tca">T+26 h to closest approach</b></div>
+                <div><span class="mk" data-i18n="mkStatus">Status</span><b data-i18n="msStatusTxt">Demo console â€” values in New Alert, verdict in Decision.</b></div>
+              </div>
+              <div class="mission-btns">
+                <button type="button" class="btn-primary" data-view="analyze">âœ¨ <span data-i18n="msBtn1">Open New Alert</span></button>
+                <button type="button" class="btn-ghost" data-view="lab" data-i18n="msBtn2">Starter Case</button>
+              </div>
+            </div>
 
-  <!-- â”€â”€ 02â€“06 Â· RESULT CARDS (filled by app.js) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+            <div class="hero-art">
+              <svg viewBox="0 0 320 270" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Cute ringed planet and Meghna satellite">
+                <defs>
+                  <radialGradient id="hgPlanet" cx="0.35" cy="0.3" r="0.8">
+                    <stop offset="0" stop-color="#fbcfe8" />
+                    <stop offset="0.55" stop-color="#e9d5ff" />
+                    <stop offset="1" stop-color="#a78bfa" />
+                  </radialGradient>
+                  <linearGradient id="hgRing" x1="20" y1="0" x2="300" y2="0" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#fde68a" />
+                    <stop offset="0.5" stop-color="#f9a8d4" />
+                    <stop offset="1" stop-color="#c4b5fd" />
+                  </linearGradient>
+                  <radialGradient id="hgGlow" cx="0.5" cy="0.5" r="0.5">
+                    <stop offset="0" stop-color="#c4b5fd" stop-opacity=".38" />
+                    <stop offset="1" stop-color="#c4b5fd" stop-opacity="0" />
+                  </radialGradient>
+                </defs>
+                <circle cx="155" cy="150" r="135" fill="url(#hgGlow)" />
+                <g class="floaty-moon">
+                  <path d="M62 34a26 26 0 1028 38A22 22 0 0162 34z" fill="#fde68a" />
+                  <circle cx="58" cy="57" r="2.2" fill="#a16207" />
+                  <circle cx="72" cy="65" r="2.4" fill="#f472b6" opacity=".55" />
+                  <path d="M62 63c2 2 5 2 7 0" stroke="#a16207" stroke-width="1.8" stroke-linecap="round" />
+                </g>
+                <circle cx="155" cy="150" r="104" stroke="#c4b5fd" stroke-opacity=".28" stroke-width="1.6" stroke-dasharray="5 7" />
+                <ellipse cx="155" cy="154" rx="104" ry="30" transform="rotate(-16 155 154)" stroke="url(#hgRing)" stroke-width="12" opacity=".85" />
+                <circle cx="155" cy="150" r="62" fill="url(#hgPlanet)" />
+                <path d="M103 138c28-12 72-14 104-2" stroke="#f5d0fe" stroke-width="7" stroke-linecap="round" opacity=".45" />
+                <path d="M100 170c32 10 78 8 108-8" stroke="#c4b5fd" stroke-width="6" stroke-linecap="round" opacity=".5" />
+                <ellipse cx="135" cy="149" rx="4.6" ry="6" fill="#3b0764" />
+                <ellipse cx="175" cy="149" rx="4.6" ry="6" fill="#3b0764" />
+                <circle cx="133.5" cy="146.8" r="1.8" fill="#fff" />
+                <circle cx="173.5" cy="146.8" r="1.8" fill="#fff" />
+                <ellipse cx="122" cy="159" rx="6.5" ry="3.8" fill="#f472b6" opacity=".65" />
+                <ellipse cx="188" cy="159" rx="6.5" ry="3.8" fill="#f472b6" opacity=".65" />
+                <path d="M150 158c3 4 7 4 10 0" stroke="#3b0764" stroke-width="2.6" stroke-linecap="round" />
+                <path d="M52.5 182.4c26 20 136-6 205-52.8" stroke="url(#hgRing)" stroke-width="12" stroke-linecap="round" />
+                <g class="floaty-sat">
+                  <path d="M214 50l14 18" stroke="#e9d5ff" stroke-width="4" stroke-linecap="round" />
+                  <circle cx="212" cy="48" r="5" fill="#f9a8d4" />
+                  <rect x="244" y="86" width="46" height="22" rx="5" transform="rotate(28 244 86)" fill="#818cf8" />
+                  <path d="M255 90l-5 18M265 95l-5 18M275 100l-5 18" stroke="#c7d2fe" stroke-width="2" />
+                  <rect x="176" y="53" width="46" height="22" rx="5" transform="rotate(28 176 53)" fill="#818cf8" />
+                  <path d="M187 57l-5 18M197 62l-5 18M207 67l-5 18" stroke="#c7d2fe" stroke-width="2" />
+                  <g transform="rotate(28 222 88)">
+                    <rect x="203" y="70" width="38" height="34" rx="9" fill="#fff7ed" stroke="#fbcfe8" stroke-width="2.5" />
+                    <circle cx="222" cy="87" r="8" fill="#c4b5fd" />
+                    <circle cx="222" cy="87" r="4" fill="#5b21b6" />
+                    <circle cx="220.5" cy="85.5" r="1.4" fill="#fff" />
+                  </g>
+                  <path d="M256 42c-3-5-11-3-10 3 1 5 10 9 10 9s9-4 10-9c1-6-7-8-10-3z" fill="#f472b6" />
+                  <path d="M238 34c4-6 10-8 16-7" stroke="#fbcfe8" stroke-width="2" stroke-linecap="round" opacity=".7" />
+                </g>
+                <path d="M272 176l3 8 8 3-8 3-3 8-3-8-8-3 8-3 3-8z" fill="#fde68a" />
+                <path d="M36 142l2.5 6.5L45 151l-6.5 2.5L36 160l-2.5-6.5L27 151l6.5-2.5L36 142z" fill="#f9a8d4" />
+                <path d="M112 24l2 5 5 2-5 2-2 5-2-5-5-2 5-2 2-5z" fill="#bae6fd" />
+                <circle cx="286" cy="112" r="3.5" fill="#7dd3fc" />
+                <circle cx="58" cy="222" r="4" fill="#c4b5fd" />
+              </svg>
+            </div>
+          </div>
 
-  <div class="results">
+          <div class="mission-steps">
+            <div class="mstep" data-i18n-html="step1"><span class="n">1</span> <b>New Alert</b><br />Enter the CDM values (or load the official case).</div>
+            <div class="mstep" data-i18n-html="step2"><span class="n">2</span> <b>Decision</b><br />Read the verdict, trace the logic, orbit the 3D encounter.</div>
+            <div class="mstep" data-i18n-html="step3"><span class="n">3</span> <b>Starter Case</b><br />Practice the required CDM-2026-884 numbers.</div>
+          </div>
+        </div>
+      </section>
 
-    <!-- 02 Â· THE VERDICT â€” what to do -->
-    <section class="card">
-      <h2>02 Â· Final recommendation</h2>
-      <div id="out-verdict"></div>
-    </section>
+      <!-- Analyze -->
+      <section class="sec view" id="analyze">
+        <div class="sec-head">
+          <h2 data-i18n="anHead">New alert â€” enter the CDM values</h2>
+          <span class="sec-tag" data-i18n="anTag">CONSOLE</span>
+        </div>
 
-    <!-- 03 Â· THE NUMBERS + LIVE ENCOUNTER VISUAL -->
-    <section class="card">
-      <h2>03 Â· Risk snapshot Â· encounter view</h2>
-      <div id="out-stats"></div>
+        <div class="presets">
+          <button type="button" class="chip active" data-scenario="common"><span data-i18n="chipCommon">CDM-2026-884 Â· official case</span></button>
+          <button type="button" class="chip" data-scenario="monitor"><span data-i18n="chipMonitor">Example â†’ Monitor Only</span></button>
+          <button type="button" class="chip" data-scenario="burn"><span data-i18n="chipBurn">Example â†’ Immediate Burn</span></button>
+        </div>
 
-      <p class="viz-note">
-        Interactive 3D encounter view (drag to orbit Â· scroll to zoom): detailed Meghna-Sat 1
-        with solar panels, tumbling debris with fading approach trail, Â±1Ïƒ uncertainty sphere,
-        and schematic avoidance burn path. Speed &amp; heading sliders are
-        <b>visualization only</b> â€” they do not change the decision. Geometry is illustrative, not an orbital simulation.
+        <div class="fields-grid fields-3">
+          <div class="field">
+            <label for="cdm"><span data-i18n="lbCdm">Alert ID</span> <span>CDM</span></label>
+            <input id="cdm" type="text" placeholder="CDM-2026-884" />
+          </div>
+          <div class="field">
+            <label for="sat"><span data-i18n="lbSat">Protected satellite</span> <span>object</span></label>
+            <input id="sat" type="text" placeholder="Meghna-Sat 1 (LEO 540 km)" />
+          </div>
+          <div class="field">
+            <label for="intruder"><span data-i18n="lbIntr">Intruder object</span> <span>debris</span></label>
+            <input id="intruder" type="text" placeholder="Dead rocket fragment SL-16 DEB (~0.4 m)" />
+          </div>
+        </div>
+
+        <div class="fields-grid fields-4">
+          <div class="field">
+            <label for="tca"><span data-i18n="lbTca">Time to TCA</span> <span>hours</span></label>
+            <input id="tca" type="number" min="0" step="0.5" />
+            <div class="field-help" data-i18n="helpTca">Hours until the two objects pass closest â€” the clock everything else is measured against.</div>
+          </div>
+          <div class="field">
+            <label for="miss"><span data-i18n="lbMiss">Predicted miss</span> <span>meters</span></label>
+            <input id="miss" type="number" min="0" />
+            <div class="field-help" data-i18n="helpMiss">Predicted gap at closest pass. Smaller = closer shave.</div>
+          </div>
+          <div class="field">
+            <label for="unc"><span data-i18n="lbUnc">Position uncertainty</span> <span>Â± m</span></label>
+            <input id="unc" type="number" min="0" />
+            <div class="field-help" data-i18n="helpUnc">Error margin (Â±) around the prediction. If this bubble is wider than the miss distance, the paths may overlap.</div>
+          </div>
+          <div class="field">
+            <label for="pc"><span data-i18n="lbPc">Collision probability Pc</span></label>
+            <input id="pc" type="number" min="0" step="0.00001" />
+            <div class="field-help" data-i18n="helpPc">Estimated collision chance. 0.0001 = 1 in 10,000 â€” our caution line from the Starter Pack.</div>
+          </div>
+          <div class="field">
+            <label for="fuel"><span data-i18n="lbFuel">Fuel remaining</span> <span>%</span></label>
+            <input id="fuel" type="number" min="0" max="100" />
+            <div class="field-help" data-i18n="helpFuel">One avoidance burn costs roughly 2 months of mission life (Starter Pack scenario value).</div>
+          </div>
+          <div class="field">
+            <label for="deadline"><span data-i18n="lbDeadline">Burn upload deadline</span> <span>hrs from now</span></label>
+            <input id="deadline" type="number" min="0" step="0.5" />
+            <div class="field-help" data-i18n="helpDeadline">Last hour you can still upload a burn command. After this â€” too late.</div>
+          </div>
+          <div class="field">
+            <label for="radar"><span data-i18n="lbRadar">Next fresh radar</span> <span>hrs from now</span></label>
+            <input id="radar" type="number" min="0" step="0.5" />
+            <div class="field-help" data-i18n="helpRadar">When fresh tracking data arrives. New data usually shrinks the uncertainty bubble.</div>
+          </div>
+          <div class="field">
+            <label for="mission"><span data-i18n="lbMission">Scheduled mission</span> <span>hrs from now</span></label>
+            <input id="mission" type="number" min="0" step="0.5" />
+            <div class="field-help" data-i18n="helpMission">Coastal flood-mapping pass. A burn may disturb it â€” but safety always comes first.</div>
+          </div>
+        </div>
+
+        <div class="btns">
+          <button type="button" class="btn-primary" id="btn-analyze">â–¶ <span data-i18n="btnAnalyze">Analyze Alert</span></button>
+          <button type="button" class="btn-ghost" id="btn-reset" title="Restore CDM-2026-884 defaults">â†º</button>
+        </div>
+        <p class="form-note" data-i18n="formNote">â†º restores the official CDM-2026-884 numbers from the Starter Pack. The verdict, clock and encounter picture redraw live as you type.</p>
+
+        <div class="mission-clock">
+          <h3 data-i18n="clockH">ðŸ• Mission clock â€” your night shift at a glance</h3>
+          <p class="clock-sub" data-i18n="clockSub">All times are hours from now (T+). Green = safe waiting window Â· amber = last 2 h before the deadline Â· red = too late to upload.</p>
+          <div class="clock-wrap">
+            <div class="clock-track" id="clock-track"></div>
+            <div id="clock-markers"></div>
+          </div>
+          <div id="clock-caption"></div>
+        </div>
+      </section>
+
+      <!-- Risk / Decision -->
+      <section class="sec view" id="risk">
+        <div class="sec-head">
+          <h2 data-i18n="decHead">Decision</h2>
+          <span class="sec-tag" data-i18n="decTag">VERDICT + TRACE + 3D</span>
+        </div>
+
+        <div id="out-verdict"></div>
+        <div id="out-stats" style="margin-top:16px"></div>
+        <div id="out-logic"></div>
+        <div id="out-next-checks"></div>
+
+        <div class="flip-panel">
+          <h3 data-i18n="flipH">ðŸ” Verdict Flip Finder â€” find the exact tipping points</h3>
+          <p data-i18n-html="flipP">
+            Press a button and watch: the input sweeps step-by-step through <b>our own decision logic</b>
+            (nothing is faked or pre-written â€” every step re-runs the real rules above). The moment the
+            recommendation changes, that value is the flip point. Your original numbers are restored afterwards.
+          </p>
+          <div class="flip-btns">
+            <button type="button" class="chip" id="btn-flip-pc">ðŸ“ˆ <span data-i18n="flipBtnPc">Sweep Pc â€” Monitor â†’ Prep â†’ Burn</span></button>
+            <button type="button" class="chip" id="btn-flip-radar">â± <span data-i18n="flipBtnRadar">Sweep radar delay â€” Prep â†’ Burn</span></button>
+          </div>
+          <div class="flip-out" id="flip-out">
+            <div class="flip-line dim" data-i18n="flipDim">No sweep yet. Tip for judges: try this, then change any input and sweep again â€” the flip points move with your numbers.</div>
+          </div>
+        </div>
+
+        <h3 class="enc-head" data-i18n="encHead">Encounter in 3D â€” drag to orbit Â· scroll to zoom</h3>
+        <div class="enc-block">
+          <p class="viz-note" data-i18n-html="vizNote">
+            Interactive 3D encounter view (drag to orbit Â· scroll to zoom): detailed Meghna-Sat 1
+            with solar panels, tumbling debris with fading approach trail, Â±1Ïƒ uncertainty sphere,
+            and schematic avoidance burn path. Speed &amp; heading sliders are
+            <b>visualization only</b> â€” they do not change the decision. Geometry is illustrative, not an orbital simulation.
+          </p>
+          <div id="scene-3d">
+            <div class="scene-fallback">Loading 3D encounter sceneâ€¦</div>
+          </div>
+          <div class="legend-3d">
+            <span data-i18n-html="leg1"><i class="dot dot-sat"></i> Meghna-Sat 1</span>
+            <span data-i18n-html="leg2"><i class="dot dot-debris"></i> Debris + Approach Trail</span>
+            <span data-i18n-html="leg3"><i class="dot dot-miss"></i> Yellow Line = Miss Distance</span>
+            <span data-i18n-html="leg4"><i class="dot dot-red"></i> Â±Ïƒ Sphere (Red = Overlaps Sat, Amber = Tight, Green = Clear)</span>
+            <span data-i18n-html="leg5"><i class="dot dot-burn"></i> Cyan Dashed = Schematic Avoidance Path</span>
+          </div>
+          <div class="viz-controls">
+            <div>
+              <label for="speed">Debris relative speed <output id="speed-out">7.5 km/s</output></label>
+              <input id="speed" type="range" min="5" max="10" step="0.1" value="7.5" />
+            </div>
+            <div>
+              <label for="heading">Debris heading <output id="heading-out">35Â°</output></label>
+              <input id="heading" type="range" min="0" max="180" step="1" value="35" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scenario Lab -->
+      <section class="sec view" id="lab">
+        <div class="sec-head">
+          <h2 data-i18n="labHead">The required case (Starter Pack)</h2>
+          <span class="sec-tag" data-i18n="labTag">REQUIRED CASE Â· STARTER PACK</span>
+        </div>
+        <p style="font-size:13px;color:#dcd3ff;line-height:1.6;margin:0 0 12px" data-i18n-html="labIntro">
+          Practice with the official sample case from the Secondary Starter Pack â€” <b>CDM-2026-884 Â· Meghna-Sat 1</b> vs dead rocket fragment SL-16 DEB, 26 hours to closest approach.
+        </p>
+        <div class="tbl-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="th1">Parameter</th>
+                <th data-i18n="th2">Sample value</th>
+                <th data-i18n="th3">Plain meaning</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td data-i18n="r1p">Miss distance</td><td><b>420 m</b></td><td data-i18n="r1m">Predicted gap at closest approach</td></tr>
+              <tr><td data-i18n="r2p">Position uncertainty</td><td><b>Â±650 m</b></td><td data-i18n="r2m">Margin of error around the estimate</td></tr>
+              <tr><td data-i18n="r3p">Collision probability</td><td><b>8.5 Ã— 10â»â´</b></td><td data-i18n="r3m">About 1 in 1,176</td></tr>
+              <tr><td data-i18n="r4p">Next radar update</td><td><b>5 hours</b></td><td data-i18n="r4m">Expected new observation</td></tr>
+              <tr><td data-i18n="r5p">Review deadline</td><td><b>14 hours</b></td><td data-i18n="r5m">Time remaining until stated deadline</td></tr>
+              <tr><td data-i18n="r6p">Fuel remaining</td><td><b>18%</b></td><td data-i18n="r6m">Available mission fuel</td></tr>
+              <tr><td data-i18n="r7p">Scheduled mission task</td><td><b>18 hours</b></td><td data-i18n="r7m">Coastal flood-mapping pass</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="lab-btns">
+          <button type="button" class="chip active" data-scenario="common" data-i18n="labBtnCommon">Load common case</button>
+          <button type="button" class="chip" data-scenario="monitor" data-i18n="labBtnMonitor">Load Monitor example</button>
+          <button type="button" class="chip" data-scenario="burn" data-i18n="labBtnBurn">Load Immediate Burn example</button>
+        </div>
+      </section>
+
+      <!-- Assumptions & limits -->
+      <section class="sec view" id="notes">
+        <div class="sec-head">
+          <h2 data-i18n="notesHead">Assumptions, limits &amp; about</h2>
+          <span class="sec-tag" data-i18n="notesTag">EDUCATIONAL PROTOTYPE</span>
+        </div>
+        <div id="out-notes"></div>
+        <p style="font-size:12.5px;color:#b8a8e8;line-height:1.7;margin:14px 0 0" data-i18n="aboutP">
+          Meghna-Sat 1 Â· CDM Decision-Support Tool â€” a decision-support demonstration for close-approach alerts. No live satellite catalog, TLE/OMM feed, SGP4 propagation, radar integration, backend storage, or maneuver-command capability is connected. Do not use this demo for real spacecraft operations.
+        </p>
+      </section>
+
+      <p class="footer-note" data-i18n="footer">
+        Built for Track A Â· 3rd BSCF National Astronomy Camp-26 (Secondary) Â· Public repo required Â· AI/Tool disclosure included in README.md
       </p>
-      <div id="scene-3d">
-        <div class="scene-fallback">Loading 3D encounter sceneâ€¦</div>
-      </div>
-      <div class="legend-3d">
-        <span><i class="dot dot-sat"></i> Meghna-Sat 1</span>
-        <span><i class="dot dot-debris"></i> Debris + Approach Trail</span>
-        <span><i class="dot dot-miss"></i> Yellow Line = Miss Distance</span>
-        <span><i class="dot dot-red"></i> Â±Ïƒ Sphere (Red = Overlaps Sat, Amber = Tight, Green = Clear)</span>
-        <span><i class="dot dot-burn"></i> Cyan Dashed = Schematic Avoidance Path</span>
-      </div>
-
-      <div class="viz-controls">
-        <div>
-          <label for="speed">Debris relative speed <output id="speed-out">7.5 km/s</output></label>
-          <input id="speed" type="range" min="5" max="10" step="0.1" value="7.5" />
-        </div>
-        <div>
-          <label for="heading">Debris heading <output id="heading-out">35Â°</output></label>
-          <input id="heading" type="range" min="0" max="180" step="1" value="35" />
-        </div>
-      </div>
-    </section>
-
-    <!-- 04 Â· WHY â€” Decision logic -->
-    <section class="card">
-      <h2>04 Â· Decision logic â€” how we got there</h2>
-      <div id="out-logic"></div>
-    </section>
-
-    <!-- 05 Â· NOTES + ASSUMPTIONS -->
-    <section class="card">
-      <h2>05 Â· Notes, mission &amp; limits</h2>
-      <div id="out-notes"></div>
-    </section>
+    </main>
   </div>
 
-  <p class="footer-note">Built for Track A Â· Public repo required Â· AI/Tool disclosure included in README.md</p>
-</div>
-
-<!-- Scripts, in dependency order: logic â†’ data â†’ screen code -->
-<script type="module" src="./js/app.js"></script>
+  <script type="module" src="./js/app.js"></script>
 </body>
 </html>

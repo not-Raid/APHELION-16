@@ -1,5 +1,5 @@
 import { SCENARIOS } from "./scenarios.js";
-import { evaluateCDM, RECOMMENDATIONS } from "./logic.js";
+import { evaluateCDM, RECOMMENDATIONS, PROCESSING_BUFFER_H } from "./logic.js";
 import { EncounterScene3D } from "./scene3d.js";
 
 const $ = (id) => document.getElementById(id);
@@ -24,12 +24,61 @@ const VALIDATION_RULES = [
   { id: "mission", label: "Scheduled mission", min: 0 },
 ];
 
+const BN_STRINGS = {
+  brandSub: "সিডিএম ওয়াচ",
+  navMission: "মিশন",
+  navAnalyze: "নতুন সতর্কতা",
+  navDecision: "সিদ্ধান্ত",
+  navLab: "স্টার্টার কেস",
+  navNotes: "অনুমান ও সীমাবদ্ধতা",
+  h1: "ক্লোজ-অ্যাপ্রোচ পর্যবেক্ষণ",
+  topNew: "নতুন সতর্কতা",
+  msHead: "আজকের সতর্কতা",
+  mkSat: "সুরক্ষিত স্যাটেলাইট",
+  mkIntr: "অনুপ্রবেশকারী বস্তু",
+  mkTca: "সর্বনিম্ন দূরত্বের সময়",
+  mkStatus: "অবস্থা",
+  msBtn1: "নতুন সতর্কতা খুলুন",
+  msBtn2: "স্টার্টার কেস",
+  anHead: "নতুন সতর্কতা — CDM মান লিখুন",
+  btnAnalyze: "সতর্কতা বিশ্লেষণ করুন",
+  decHead: "সিদ্ধান্ত",
+  labHead: "প্রয়োজনীয় কেস (স্টার্টার প্যাক)",
+  notesHead: "অনুমান, সীমাবদ্ধতা ও তথ্য",
+};
+
+let currentLang = "en";
+const enCache = {};
 let scene3d = null;
 
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])
   );
+}
+
+function switchView(viewId) {
+  document.querySelectorAll(".view").forEach((el) => {
+    el.classList.toggle("active", el.id === viewId);
+  });
+  document.querySelectorAll(".side-nav a[data-view]").forEach((a) => {
+    a.classList.toggle("active", a.dataset.view === viewId);
+  });
+  if (viewId === "risk" && scene3d) {
+    requestAnimationFrame(() => scene3d._onResize());
+  }
+}
+
+function toggleLanguage() {
+  currentLang = currentLang === "en" ? "bn" : "en";
+  const btn = $("btn-lang");
+  if (btn) btn.textContent = currentLang === "en" ? "বাংলা" : "English";
+
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const key = el.dataset.i18n;
+    if (!(key in enCache)) enCache[key] = el.textContent;
+    el.textContent = currentLang === "bn" && BN_STRINGS[key] ? BN_STRINGS[key] : enCache[key];
+  });
 }
 
 function validateForm() {
@@ -73,9 +122,7 @@ function readEvaluationInput() {
     radarEtaH: radarRaw === "" ? null : Number(radarRaw),
     deadlineH: Number($("deadline")?.value),
     fuelPct: Number($("fuel")?.value),
-    missionTask: Number.isFinite(missionH)
-      ? `Scheduled pass in ${missionH}h`
-      : "",
+    missionTask: Number.isFinite(missionH) ? `Scheduled pass in ${missionH}h` : "",
     conflict: false,
   };
 }
@@ -83,6 +130,47 @@ function readEvaluationInput() {
 function updateSliderLabels() {
   if ($("speed-out")) $("speed-out").textContent = Number($("speed").value).toFixed(1) + " km/s";
   if ($("heading-out")) $("heading-out").textContent = $("heading").value + "°";
+}
+
+function updateMissionClock(input, res) {
+  const track = $("clock-track");
+  const markers = $("clock-markers");
+  const caption = $("clock-caption");
+  if (!track || !markers || !caption) return;
+
+  const totalH = Math.max(input.tcaH, input.deadlineH, input.radarEtaH ?? 0, 1);
+  const pct = (h) => Math.min(100, Math.max(0, (h / totalH) * 100));
+
+  const effectiveDeadline = Math.min(input.deadlineH, input.tcaH);
+  const safeCutoffH = Math.max(0, effectiveDeadline - PROCESSING_BUFFER_H);
+  track.style.setProperty("--margin-pct", `${pct(safeCutoffH).toFixed(1)}%`);
+  track.style.setProperty("--deadline-pct", `${pct(effectiveDeadline).toFixed(1)}%`);
+
+  const missionH = Number($("mission")?.value);
+  const pts = [
+    { cls: "deadline", h: input.deadlineH, label: `Deadline ${input.deadlineH}h` },
+    { cls: "tca", h: input.tcaH, label: `TCA ${input.tcaH}h` },
+  ];
+  if (input.radarEtaH !== null) {
+    pts.push({ cls: "radar", h: input.radarEtaH, label: `Radar ${input.radarEtaH}h` });
+  }
+  if (Number.isFinite(missionH)) {
+    pts.push({ cls: "mission", h: missionH, label: `Mission ${missionH}h` });
+  }
+
+  markers.innerHTML = pts
+    .map((p) => {
+      const x = pct(p.h);
+      const edgeCls = x > 84 ? " edge" : "";
+      return `<div class="clock-marker ${p.cls}${edgeCls}" style="left:${x.toFixed(1)}%">
+        <span class="cm-label">${esc(p.label)}</span>
+        <span class="cm-dot"></span>
+      </div>`;
+    })
+    .join("");
+
+  caption.className = res.timing.radarInTime ? "ok" : "bad";
+  caption.textContent = res.timing.summary;
 }
 
 function loadScenario(presetKey) {
@@ -106,7 +194,7 @@ function loadScenario(presetKey) {
   $("heading").value = 35;
   updateSliderLabels();
 
-  document.querySelectorAll(".chip").forEach((chip) => {
+  document.querySelectorAll(".chip[data-scenario]").forEach((chip) => {
     chip.classList.toggle("active", chip.dataset.scenario === presetKey);
   });
 
@@ -123,9 +211,9 @@ function renderErrors(errors) {
         ${errors.map((e) => `<li>${e}</li>`).join("")}
       </ul>
     </div>`;
-  const fixMsg = `<div class="empty">Fix the inputs in card 01 to update this section.</div>`;
-  ["out-stats", "out-logic", "out-notes"].forEach((id) => {
-    $(id).innerHTML = fixMsg;
+  const fixMsg = `<div class="empty">Fix the inputs in New Alert to update this section.</div>`;
+  ["out-stats", "out-logic", "out-next-checks", "out-notes"].forEach((id) => {
+    if ($(id)) $(id).innerHTML = fixMsg;
   });
 }
 
@@ -138,6 +226,13 @@ function analyze() {
 
   const input = readEvaluationInput();
   const res = evaluateCDM(input);
+
+  // Sync Overview summary
+  if ($("ms-sat")) $("ms-sat").textContent = $("sat")?.value || "Meghna-Sat 1 (LEO 540 km)";
+  if ($("ms-intruder")) $("ms-intruder").textContent = $("intruder")?.value || "Debris";
+  if ($("ms-tca")) $("ms-tca").textContent = `T+${input.tcaH} h to closest approach`;
+
+  updateMissionClock(input, res);
 
   const colorClass =
     res.recommendation === RECOMMENDATIONS.IMMEDIATE_BURN
@@ -160,7 +255,7 @@ function analyze() {
         ? "Stage the burn plan now, wait for fresh radar, and re-run before the upload deadline."
         : "No avoidance burn needed right now—continue routine monitoring through TCA.";
 
-  // Card 02: Final Recommendation
+  // Verdict card
   $("out-verdict").innerHTML = `
     <div class="verdict ${colorClass}">
       <span class="tag">${tagText}</span>
@@ -178,7 +273,7 @@ function analyze() {
       </div>
     </div>`;
 
-  // Card 03: Risk Snapshot
+  // Stats tiles
   const overlapClass = res.overlap.hasOverlap ? "bad" : "ok";
   const pcClass = res.pcInfo.aboveNasaThreshold ? "bad" : "ok";
   const timingClass = res.timing.radarInTime ? "ok" : "bad";
@@ -208,9 +303,9 @@ function analyze() {
       </div>
     </div>`;
 
-  // Card 04: Decision Logic
+  // Decision logic trace + tree
   $("out-logic").innerHTML = `
-    <div class="logic">
+    <div class="logic" style="margin-top:16px">
       <h4>Step-by-Step Decision Trace (${esc(res.cdmId)})</h4>
       ${res.reasonTrace
         .map(
@@ -234,27 +329,75 @@ function analyze() {
       <span class="node out-${colorClass}">${esc(res.recommendation)}</span>
     </div>`;
 
-  // Card 05: Next Checks, Notes & Limits
-  $("out-notes").innerHTML = `
-    <div class="section-label">Prioritized Next Checks</div>
-    <ul class="checks">
-      ${res.nextChecks.map((c) => `<li>${esc(c)}</li>`).join("")}
-    </ul>
-    <div class="section-label">Educational Assumptions &amp; Limits</div>
-    <div class="limits">
-      <b>Important:</b> This is an educational decision-support prototype—it does NOT track real space debris,
-      simulate orbital mechanics, or issue commands to any spacecraft. It assumes a <b>1.5h radar-to-uplink buffer</b>,
-      single-scalar <b>±σ uncertainty</b> (not a full 3D covariance ellipsoid), and simplified fuel tiers.
-    </div>`;
-
-  // Update 3D Scene
-  const sceneState = {
-    ...res,
-    headingDeg: Number($("heading")?.value ?? 35),
-  };
-  if (scene3d) {
-    scene3d.update(sceneState);
+  // Next checks
+  if ($("out-next-checks")) {
+    $("out-next-checks").innerHTML = `
+      <div class="section-label">Prioritized Next Checks</div>
+      <ul class="checks">
+        ${res.nextChecks.map((c) => `<li>${esc(c)}</li>`).join("")}
+      </ul>`;
   }
+
+  // Notes & limits view
+  if ($("out-notes")) {
+    $("out-notes").innerHTML = `
+      <div class="section-label">Educational Assumptions &amp; Limits</div>
+      <div class="limits">
+        <b>Important:</b> This is an educational decision-support prototype—it does NOT track real space debris,
+        simulate orbital mechanics, or issue commands to any spacecraft. It assumes a <b>${PROCESSING_BUFFER_H}h radar-to-uplink buffer</b>,
+        single-scalar <b>±σ uncertainty</b> (not a full 3D covariance ellipsoid), and simplified fuel tiers.
+      </div>
+      <div class="section-label">Active Scenario Checks</div>
+      <ul class="checks">
+        ${res.nextChecks.map((c) => `<li>${esc(c)}</li>`).join("")}
+      </ul>`;
+  }
+
+  // Update 3D scene
+  if (scene3d) {
+    scene3d.update({
+      ...res,
+      headingDeg: Number($("heading")?.value ?? 35),
+    });
+  }
+}
+
+function runPcSweep() {
+  const errors = validateForm();
+  if (errors.length) return;
+  const base = readEvaluationInput();
+  const samples = [1e-6, 5e-6, 1e-5, 5e-5, 1e-4, 5e-4, 8.5e-4, 1e-3, 5e-3, 1e-2];
+  const lines = [];
+  let prev = null;
+  for (const pc of samples) {
+    const r = evaluateCDM({ ...base, pc });
+    if (r.recommendation !== prev) {
+      lines.push(
+        `<div class="flip-line">At <b>Pc = ${esc(r.pcInfo.scientific)}</b> (${esc(r.pcInfo.oddsText)}) <span class="flip-arrow">→</span> <b>${esc(r.recommendation)}</b></div>`
+      );
+      prev = r.recommendation;
+    }
+  }
+  $("flip-out").innerHTML = lines.join("");
+}
+
+function runRadarSweep() {
+  const errors = validateForm();
+  if (errors.length) return;
+  const base = readEvaluationInput();
+  const lines = [];
+  let prev = null;
+  const maxH = Math.max(base.tcaH, base.deadlineH + 4, 24);
+  for (let h = 1; h <= maxH; h += 1) {
+    const r = evaluateCDM({ ...base, radarEtaH: h });
+    if (r.recommendation !== prev) {
+      lines.push(
+        `<div class="flip-line">At <b>Radar ETA = ${h} h</b> (buffer: ${r.timing.bufferH ?? "—"} h) <span class="flip-arrow">→</span> <b>${esc(r.recommendation)}</b></div>`
+      );
+      prev = r.recommendation;
+    }
+  }
+  $("flip-out").innerHTML = lines.join("");
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -268,12 +411,26 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  document.querySelectorAll(".chip").forEach((chip) => {
+  document.querySelectorAll("[data-view]").forEach((el) => {
+    el.addEventListener("click", (e) => {
+      e.preventDefault();
+      switchView(el.dataset.view);
+    });
+  });
+
+  document.querySelectorAll(".chip[data-scenario]").forEach((chip) => {
     chip.addEventListener("click", () => loadScenario(chip.dataset.scenario));
   });
 
-  $("btn-analyze")?.addEventListener("click", analyze);
+  $("btn-lang")?.addEventListener("click", toggleLanguage);
+  $("btn-analyze")?.addEventListener("click", () => {
+    analyze();
+    switchView("risk");
+  });
   $("btn-reset")?.addEventListener("click", () => loadScenario("common"));
+  $("btn-top-reset")?.addEventListener("click", () => loadScenario("common"));
+  $("btn-flip-pc")?.addEventListener("click", runPcSweep);
+  $("btn-flip-radar")?.addEventListener("click", runRadarSweep);
 
   for (const r of VALIDATION_RULES) {
     $(r.id)?.addEventListener("input", analyze);
