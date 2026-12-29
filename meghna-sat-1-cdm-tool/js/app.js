@@ -253,10 +253,10 @@ function analyze() {
 
   const tldrText =
     colorClass === "red"
-      ? "Escalation required: prepare and uplink an avoidance burn before the cutoff."
+      ? "Hypothetical escalation: review maneuver timeline and fuel trade-offs with the operations team before the cutoff."
       : colorClass === "amber"
-        ? "Stage the burn plan now, wait for fresh radar, and re-run before the upload deadline."
-        : "No avoidance burn needed right now—continue routine monitoring through TCA.";
+        ? "Hold & review: prepare the hypothetical timeline, wait for fresh radar, and re-run before the deadline."
+        : "Routine tracking: no maneuver indicated right now—continue monitoring through TCA.";
 
   // Verdict card
   $("out-verdict").innerHTML = `
@@ -290,9 +290,9 @@ function analyze() {
         <div class="s">${res.overlap.hasOverlap ? "Overlap: cannot treat as safe" : "Clear of ±1σ bubble"}</div>
       </div>
       <div class="stat">
-        <div class="k">Collision Prob. (Pc)</div>
+        <div class="k">Supplied Pc (Classified)</div>
         <div class="v ${pcClass}">${esc(res.pcInfo.scientific)}</div>
-        <div class="s">${esc(res.pcInfo.oddsText)} (${res.pcInfo.tier})</div>
+        <div class="s">${esc(res.pcInfo.oddsText)} (${res.pcInfo.tier} · input only)</div>
       </div>
       <div class="stat">
         <div class="k">Radar Buffer</div>
@@ -300,9 +300,9 @@ function analyze() {
         <div class="s">${res.timing.radarInTime ? "Meets ≥1.5h buffer" : "Too late / unavailable"}</div>
       </div>
       <div class="stat">
-        <div class="k">Remaining Fuel</div>
+        <div class="k">Fuel &amp; Data Quality</div>
         <div class="v ${fuelClass}">${res.fuel.fuelPct}%</div>
-        <div class="s">Confidence: ${res.confidence.level} (${res.confidence.score}/100)</div>
+        <div class="s">Quality (Heuristic): ${res.confidence.level} (${res.confidence.score}/100)</div>
       </div>
     </div>`;
 
@@ -347,8 +347,10 @@ function analyze() {
       <div class="section-label">Educational Assumptions &amp; Limits</div>
       <div class="limits">
         <b>Important:</b> This is an educational decision-support prototype—it does NOT track real space debris,
-        simulate orbital mechanics, or issue commands to any spacecraft. It assumes a <b>${PROCESSING_BUFFER_H}h radar-to-uplink buffer</b>,
-        single-scalar <b>±σ uncertainty</b> (not a full 3D covariance ellipsoid), and simplified fuel tiers.
+        simulate orbital mechanics, or issue commands to any spacecraft. <b>Pc is supplied as an input</b> and classified
+        against an educational <b>1e-4 reference threshold</b> (not calculated from miss distance or ±σ).
+        It uses a <b>heuristic Data Quality Indicator</b> (hand-designed penalties, not a statistical probability),
+        a simplified scalar <b>±1σ overlap check</b> (not a 3D covariance ellipsoid), and a <b>${PROCESSING_BUFFER_H}h radar-to-uplink buffer</b>.
       </div>
       <div class="section-label">Active Scenario Checks</div>
       <ul class="checks">
@@ -377,7 +379,7 @@ function runPcSweep() {
     if (r.recommendation !== prev) {
       const note =
         r.overlap.hasOverlap && pc < 1e-4
-          ? " (held at Prep/Wait because ±σ still overlaps miss distance)"
+          ? ` (held at ${esc(r.recommendation)} because ±σ still overlaps miss distance)`
           : "";
       lines.push(
         `<div class="flip-line">At <b>Pc = ${esc(r.pcInfo.scientific)}</b> (${esc(r.pcInfo.oddsText)}) <span class="flip-arrow">→</span> <b>${esc(r.recommendation)}</b>${note}</div>`

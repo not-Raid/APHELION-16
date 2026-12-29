@@ -19,6 +19,7 @@ export const RECOMMENDATIONS = Object.freeze({
   MONITOR: "Monitor Only",
   WAIT_RADAR: "Prep & Wait for Fresh Radar",
   IMMEDIATE_BURN: "Immediate Avoidance Burn",
+  INVALID: "Incomplete / Invalid Input",
 });
 
 export const PROCESSING_BUFFER_H = 1.5; // Hours needed after radar update to plan & uplink burn
@@ -123,7 +124,7 @@ export function interpretPc(pc) {
     tier,
     aboveNasaThreshold,
     caveat:
-      "Pc depends on orbital covariance/uncertainty modeling and tracking quality; never interpret Pc in isolation from data confidence.",
+      "Pc is supplied directly as a CDM input and classified against educational reference thresholds (1e-4); this prototype does NOT calculate Pc from miss distance, uncertainty, or velocity.",
   };
 }
 
@@ -148,16 +149,61 @@ export function evaluateCDM(rawInput) {
     missingFields,
   } = input;
 
-  // 1. UNCERTAINTY & OVERLAP CHECK
+  // Guard: when called directly with missing/invalid required inputs, return an explicit invalid state
+  if (missingFields.length > 0) {
+    const pcInfo = interpretPc(pc);
+    return {
+      isValid: false,
+      cdmId,
+      input,
+      recommendation: RECOMMENDATIONS.INVALID,
+      recommendationWhy: `Cannot evaluate ${cdmId} because required fields are missing or invalid: ${missingFields.join(", ")}.`,
+      confidence: {
+        score: 0,
+        level: "LOW",
+        label: "Data Quality Indicator (Heuristic)",
+        penalties: [`missing/invalid fields: ${missingFields.join(", ")}`],
+      },
+      overlap: {
+        hasOverlap: false,
+        uncertaintyRatio: 0,
+        summary: "Unavailable until valid miss distance and ±1σ uncertainty are provided.",
+      },
+      pcInfo,
+      timing: {
+        deadlinePassed: false,
+        radarAvailable: false,
+        radarInTime: false,
+        bufferH: null,
+        requiredBufferH: PROCESSING_BUFFER_H,
+        summary: "Timing check skipped due to incomplete/invalid input.",
+      },
+      fuel: {
+        fuelPct,
+        tier: "UNKNOWN",
+        isLow: false,
+        summary: "Fuel check skipped due to incomplete/invalid input.",
+      },
+      reasonTrace: [
+        `Input Validation Failed: Missing or invalid fields (${missingFields.join(", ")}).`,
+      ],
+      nextChecks: [
+        `Provide valid values for: ${missingFields.join(", ")}.`,
+        "Re-run the evaluation after correcting the input fields.",
+      ],
+    };
+  }
+
+  // 1. UNCERTAINTY & OVERLAP CHECK (Simplified scalar indicator)
   const hasOverlap = sigmaM >= missM;
   const uncertaintyRatio = missM > 0 ? sigmaM / missM : Infinity;
   const covarianceDilution = hasOverlap && pc < 1e-4;
 
   const overlapSummary = hasOverlap
-    ? `Position uncertainty (±${sigmaM} m) is greater than or equal to predicted miss distance (${missM} m). The error band overlaps zero separation—do NOT treat ${missM} m as safe.${covarianceDilution ? " (Warning: large uncertainty can artificially dilute Pc.)" : ""}`
+    ? `Simplified scalar check: position uncertainty (±${sigmaM} m) is ≥ predicted miss distance (${missM} m), so the error band overlaps zero separation—do NOT treat ${missM} m as safe. (Note: single-scalar ±1σ is a teaching warning indicator, not a full 3D covariance ellipsoid or Pc calculation.)${covarianceDilution ? " Large uncertainty can also dilute Pc." : ""}`
     : uncertaintyRatio >= 0.5
-      ? `Position uncertainty (±${sigmaM} m) is ${(uncertaintyRatio * 100).toFixed(0)}% of the ${missM} m miss distance. Margin exists, but uncertainty remains significant.`
-      : `Position uncertainty (±${sigmaM} m) stays well within the ${missM} m miss distance.`;
+      ? `Simplified scalar check: position uncertainty (±${sigmaM} m) is ${(uncertaintyRatio * 100).toFixed(0)}% of the ${missM} m miss distance. Margin exists, but uncertainty remains significant.`
+      : `Simplified scalar check: position uncertainty (±${sigmaM} m) stays well within the ${missM} m miss distance.`;
 
   // 2. DATA CONFIDENCE SCORE (0–100)
   let score = 100;
@@ -295,42 +341,43 @@ export function evaluateCDM(rawInput) {
         : "";
 
   const reasonTrace = [
-    `1. Uncertainty Check: ${overlapSummary}`,
-    `2. Data Confidence: ${confidenceLevel} (${score}/100)${confidencePenalties.length ? ` — adjusted for ${confidencePenalties.join("; ")}` : " — no major penalties"}.`,
-    `3. Pc Interpretation: Pc = ${pcInfo.scientific} (${pcInfo.oddsText}, ${pcInfo.tier} tier${pcInfo.aboveNasaThreshold ? " — exceeds NASA 1-in-10,000 (1e-4) threshold" : ""}) at ~${velocityKmS} km/s relative LEO speed${velocityNote}. ${pcInfo.caveat}`,
+    `1. Uncertainty Check (Simplified Indicator): ${overlapSummary}`,
+    `2. Data Quality Indicator (Heuristic): ${confidenceLevel} (${score}/100) — educational scoring model, not a calibrated statistical probability${confidencePenalties.length ? ` (penalties: ${confidencePenalties.join("; ")})` : " (no penalties)"}.`,
+    `3. Pc Classification (Input-Only): Supplied Pc = ${pcInfo.scientific} (${pcInfo.oddsText}, ${pcInfo.tier} tier${pcInfo.aboveNasaThreshold ? " — exceeds 1e-4 educational reference threshold" : ""}) at ~${velocityKmS} km/s relative LEO speed${velocityNote}. ${pcInfo.caveat}`,
     `4. Timing Check: ${timingSummary}`,
-    `5. Fuel & Mission Trade-off: ${fuelSummary}${missionTask ? ` Scheduled mission ("${missionTask}") may be disrupted if an avoidance burn is executed.` : " (Maneuvers also pause scheduled imaging passes.)"}`,
+    `5. Fuel & Mission Trade-off: ${fuelSummary}${missionTask ? ` Scheduled mission ("${missionTask}") may be disrupted if a maneuver is recommended.` : " (Maneuvers also pause scheduled imaging passes.)"}`,
   ];
 
-  // 8. PRIORITIZED NEXT CHECKS (For NEXT CHECKS panel)
+  // 8. PRIORITIZED NEXT CHECKS (Educational decision-support wording)
   const nextChecks = [];
 
   if (recommendation === RECOMMENDATIONS.IMMEDIATE_BURN) {
-    nextChecks.push(`Escalate ${cdmId} to Flight Dynamics immediately to finalize and uplink avoidance burn before ${deadlineH}h cutoff.`);
-    nextChecks.push(`Verify spacecraft attitude, thruster readiness, and ${fuelPct}% fuel budget for delta-v execution.`);
-    nextChecks.push("Confirm post-burn conjunction screening once maneuver telemetry is verified.");
+    nextChecks.push(`Escalate ${cdmId} to the flight-dynamics / operations team for urgent review before the ${effectiveDeadlineH}h cutoff.`);
+    nextChecks.push(`Review the ${fuelPct}% remaining fuel budget and mission-disruption trade-offs for this hypothetical maneuver.`);
+    nextChecks.push("Verify post-event conjunction screening requirements once updated orbit solutions arrive.");
   } else if (recommendation === RECOMMENDATIONS.WAIT_RADAR) {
     if (fuelTier === "EXHAUSTED") {
-      nextChecks.push(`Alert Flight Dynamics that fuel is exhausted (${fuelPct}%)—no burn can be staged.`);
+      nextChecks.push(`Note in the review brief that remaining fuel is exhausted (${fuelPct}%)—a maneuver option is not available.`);
     } else {
-      nextChecks.push(`Pre-stage avoidance burn parameters now so command uplink is ready before the ${effectiveDeadlineH}h deadline.`);
+      nextChecks.push(`Review the hypothetical maneuver timeline now so any decision can be finalized before the ${effectiveDeadlineH}h deadline.`);
     }
-    nextChecks.push(`Ingest the ${radarEtaH}h radar update immediately upon arrival and re-run ${cdmId} to check if ±${sigmaM} m uncertainty shrinks.`);
+    nextChecks.push(`Inspect the ${radarEtaH}h radar update when available and re-run ${cdmId} to see whether ±${sigmaM} m uncertainty shrinks.`);
     if (conflict) {
-      nextChecks.push("Reconcile conflicting CDM updates with the tracking source before final go/no-go.");
+      nextChecks.push("Compare conflicting CDM updates with the tracking source before drawing a final conclusion.");
     }
     if (fuelTier !== "NOMINAL") {
-      nextChecks.push(`Flag ${fuelPct}% remaining fuel constraint in the Flight Dynamics brief.`);
+      nextChecks.push(`Highlight the ${fuelPct}% remaining fuel constraint in the operator handoff brief.`);
     }
   } else {
-    nextChecks.push(`Continue routine monitoring of ${cdmId} through TCA (${tcaH}h) and log next CDM update.`);
+    nextChecks.push(`Continue routine tracking review of ${cdmId} through TCA (${tcaH}h) and log the next CDM update.`);
     if (radarAvailable) {
-      nextChecks.push(`Verify the ${radarEtaH}h radar update confirms miss distance stays outside ±${sigmaM} m uncertainty.`);
+      nextChecks.push(`Check the ${radarEtaH}h radar update to confirm predicted miss distance remains outside ±${sigmaM} m uncertainty.`);
     }
-    nextChecks.push("No maneuver prep required unless Pc rises or new uncertainty overlaps miss distance.");
+    nextChecks.push("Explain assumptions and keep monitoring unless supplied Pc rises or uncertainty overlaps miss distance.");
   }
 
   return {
+    isValid: true,
     cdmId,
     input,
     recommendation,
@@ -338,6 +385,7 @@ export function evaluateCDM(rawInput) {
     confidence: {
       score,
       level: confidenceLevel,
+      label: "Data Quality Indicator (Heuristic)",
       penalties: confidencePenalties,
     },
     overlap: {
