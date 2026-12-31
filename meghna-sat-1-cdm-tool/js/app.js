@@ -124,7 +124,7 @@ function readEvaluationInput() {
     deadlineH: Number($("deadline")?.value),
     fuelPct: Number($("fuel")?.value),
     missionTask: Number.isFinite(missionH) ? `Scheduled pass in ${missionH}h` : "",
-    conflict: $("conflict")?.value === "true",
+    conflict: false,
   };
 }
 
@@ -191,7 +191,6 @@ function loadScenario(presetKey) {
   $("radar").value = s.radarEtaH ?? "";
   $("mission").value = s.missionTask?.match(/(\d+(?:\.\d+)?)h/)?.[1] ?? 18;
   if ($("ageH")) $("ageH").value = s.ageH ?? 4;
-  if ($("conflict")) $("conflict").value = String(Boolean(s.conflict));
 
   $("speed").value = s.velocityKmS ?? 7.5;
   $("heading").value = 35;
@@ -444,7 +443,6 @@ document.addEventListener("DOMContentLoaded", () => {
   for (const r of VALIDATION_RULES) {
     $(r.id)?.addEventListener("input", analyze);
   }
-  $("conflict")?.addEventListener("change", analyze);
 
   $("speed")?.addEventListener("input", () => {
     updateSliderLabels();
